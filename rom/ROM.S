@@ -4659,6 +4659,8 @@ MSCK:   lda DX_CK           ; C=1 IF THE CHECKSUM OR A HEX DIGIT WAS BAD
         rts
 @b:     sec
         rts
+
+        .include "MENU.S"           ; THE START-UP MENU (MN)
         .res $D000 - *, $FF
 
 ; ======================================================================
@@ -7773,7 +7775,7 @@ L_F54C:
         stx $00                           ; $F574  86 00
         ldx #$28                          ; $F576  A2 28
         txs                               ; $F578  9A
-        jmp L_E0A6                        ; $F579  4C A6 E0
+        jmp MENU                          ; $F579  (WAS JMP $E0A6 = PROMPT): THE START-UP MENU
 L_F57C:
         pha                               ; $F57C  48
 L_F57D:
@@ -8545,7 +8547,7 @@ L_FD78:
 L_FD91:
         jmp CMD_ML                        ; $FD91  4C 31 FF
 L_FD94:
-        jmp $D000                         ; $FD94  4C 00 D0
+        jmp MNCHK                         ; $FD94  (WAS JMP $D000): MN = THE MENU, ELSE DOSX
         .byte $EA,$EA                     ; $FD97
 
 ; MS ssss eeee name[@xxxx] - save machine code
