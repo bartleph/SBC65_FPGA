@@ -29,6 +29,24 @@ The cold start finds RAM up to `$BFFF`, so BASIC shows 34177 BYTES FREE and the 
 
 On-chip memory: 24 ROM + 4 screen + 2 character set = 30 of 30 M9K (full).
 
+## Start-up menu
+
+At power-up and after F10, the computer shows a menu instead of the DOS prompt:
+
+```
+    1   CALC65 spreadsheet
+    2   DB65 database
+    3   WP65 word processor
+    4   Space Invaders
+    5   BASIC
+    6   Assembler
+    D   DOS prompt
+```
+
+Each choice selects a drive and runs a DOS command, for example `SE C` then `MR CALC65.APP`. The menu lives in ROM (`rom/MENU.S`, at `$CD3E`), because the programs use all the RAM. So when a program ends, the menu comes back. BASIC and the assembler leave to the DOS prompt as usual; type `MN` there to get the menu again. If a file isn't found, the DOS error is shown and a key returns to the menu.
+
+To change the choices, edit the `MNTAB` table at the end of `rom/MENU.S` (key, drive, description, command) and rebuild the ROM (see [Changing things](#changing-things)).
+
 ## Built-in terminal
 
 The composite screen and PS/2 keyboard work as a terminal on the console: everything the CPU sends through the ACIA appears on the screen (and on the serial port), and key presses arrive through the ACIA receiver alongside the serial port. No software changes are needed.
