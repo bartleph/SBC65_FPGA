@@ -4661,6 +4661,7 @@ MSCK:   lda DX_CK           ; C=1 IF THE CHECKSUM OR A HEX DIGIT WAS BAD
         rts
 
         .include "MENU.S"           ; THE START-UP MENU (MN)
+MNEND:
         .res $D000 - *, $FF
 
 ; ======================================================================

@@ -4,10 +4,21 @@
 ; BY THE DOS COMMAND  MN.  EACH CHOICE SELECTS A DRIVE AND RUNS A DOS
 ; COMMAND; WHEN THE PROGRAM ENDS (RTS), THE MENU COMES BACK.
 ;
-; TO CHANGE THE CHOICES, EDIT MNTAB: KEY, DRIVE, DESCRIPTION, COMMAND.
+; THE CHOICES COME FROM THE FILE  MENU  ON DRIVE A, A WP65 DOCUMENT
+; (ITS FIRST TRACK IS READ INTO $7000-$77FF EACH TIME THE MENU IS
+; SHOWN).  WITHOUT IT, THE SHORT TABLE MNTAB BELOW IS USED.  EACH LINE:
+;   1C CALC65 spreadsheet | MR CALC65.APP
+;       KEY, DRIVE, WHAT THE MENU SHOWS, "|", THE DOS COMMAND
+;   ANY OTHER LINE (NO "|")   SHOWN AS IT IS: A TITLE, A BLANK LINE
+;   ; A COMMENT              NOT SHOWN
+; D (OR ESC) IS ALWAYS "DOS PROMPT".
 ; ----------------------------------------------------------------------
 MNDIAL  = $2E1E             ; CMDBUF
 MNKEY   = MNDIAL+$27        ; (ITS LAST BYTE: THE KEY PRESSED)
+MNBUF   = $7000             ; THE MENU FILE'S FIRST TRACK (DOSX'S CO/TY AREA)
+MNP     = $AE               ; POINTER INTO THE MENU TEXT (ZERO PAGE)
+MNB     = $AC               ; THE START OF THE MENU TEXT
+FINDNM  = L_F0D2            ; DOS: THE FILE NAMED AT (INBUF) -> (ENTPL)
 
 ; MNCHK - "MN" GOES TO THE MENU, ANY OTHER COMMAND TO DOSX AS BEFORE
 MNCHK:  ldy #0
@@ -24,27 +35,95 @@ MNCHK:  ldy #0
 
 MENU:   ldx #$28            ; (THE DOS PROMPT'S STACK)
         txs
+        lda #<MNROM         ; NO FILE (OR AN ERROR): THE TABLE IN ROM
+        ldy #>MNROM
+        jsr SETERR
+        ldx #MNSEA-MNSTRS   ; "SE A"
+        jsr MNCMD
+        ldx #MNMLM-MNSTRS   ; FIND "MENU" (ERR #C IF IT ISN'T THERE)
+        jsr MNSET
+        jsr FINDNM
+        ldx #MNCAS-MNSTRS   ; "CA 7000=TT,1"
+        jsr MNSET
+        ldy #14
+        lda (ENTPL),y       ; START TRACK (BCD): TWO DIGITS
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora #'0'
+        sta MNDIAL+8
+        pla
+        and #$0F
+        ora #'0'
+        sta MNDIAL+9
+        jsr DOCMD
+        lda MNBUF           ; A WP65 DOCUMENT?  (START $3A7D)
+        cmp #$7D
+        bne MNROM
+        lda MNBUF+1
+        cmp #$3A
+        bne MNROM
+        sec                 ; ITS END: MNBUF + (END - $3A79), IN THIS TRACK
+        lda MNBUF+2
+        sbc #$79
+        sta MNP
+        lda MNBUF+3
+        sbc #$3A
+        cmp #8
+        bcc @in
+        lda #7
+@in:    clc
+        adc #>MNBUF
+        sta MNP+1
+        lda #0
+        sta (MNP)
+        lda #<(MNBUF+5)
+        ldy #>(MNBUF+5)
+        bra MNSHOW
+MNROM:  ldx #$28
+        txs
+        lda #<MNTAB
+        ldy #>MNTAB
+MNSHOW: sta MNB
+        sty MNB+1
         lda #<MNERR
         ldy #>MNERR
         jsr SETERR
         jsr PRINT
-        .byte $1B,"[2J",$1B,"[H",$0D,$0A
-        .byte "  SBC65 FPGA  -  OS-65D V3.3",$0D,$0A,$0D,$0A,0
-        ldx #0              ; THE CHOICES
-@l:     lda MNTAB,x
+        .byte $1B,"[2J",$1B,"[H",$0D,$0A,0
+        jsr MNTOP
+@l:     lda (MNP)           ; EACH LINE
         beq @k
-        jsr PRINT
+        cmp #';'
+        beq @n
+        jsr MNBAR
+        bcc @t
+        jsr PRINT           ; A CHOICE:  "    1   CALC65 spreadsheet"
         .byte "    ",0
-        lda MNTAB,x
+        lda (MNP)
         jsr OUTCH
         jsr PRINT
-        .byte "   ",0
-        inx
-        inx
-        jsr MNSTR           ; DESCRIPTION
-        jsr PRINT
+        .byte "  ",0
+        ldy #2
+@d:     lda (MNP),y         ; (UP TO THE "|")
+        cmp #'|'
+        beq @e
+        jsr OUTCH
+        iny
+        bra @d
+@t:     ldy #0              ; ANY OTHER LINE, AS IT IS
+@tl:    lda (MNP),y
+        beq @e
+        cmp #$0D
+        beq @e
+        jsr OUTCH
+        iny
+        bne @tl
+@e:     jsr PRINT
         .byte $0D,$0A,0
-        jsr MNSKIP          ; (COMMAND)
+@n:     jsr MNNEXT
         bra @l
 @k:     jsr PRINT
         .byte "    D   DOS prompt",$0D,$0A,$0D,$0A
@@ -56,68 +135,100 @@ MENU:   ldx #$28            ; (THE DOS PROMPT'S STACK)
         cmp #$1B
         beq @dos
         sta MNKEY
-        ldx #0
-@f:     lda MNTAB,x         ; FIND THE KEY
-        bne @t
+        jsr MNTOP
+@f:     lda (MNP)           ; FIND ITS LINE
+        bne @f1
         jmp MENU
-@t:     cmp MNKEY
+@f1:    jsr MNBAR
+        bcc @fn
+        lda (MNP)
+        jsr UCASE
+        cmp MNKEY
         beq @go
-        inx
-        inx
-        jsr MNSKIP
-        jsr MNSKIP
+@fn:    jsr MNNEXT
         bra @f
-@go:    jsr PRINT
-        .byte $0D,$0A,0
-        phx                 ; "SE D"
-        lda MNTAB+1,x
-        sta MNDIAL+3
-        ldx #2
-@s:     lda MNSE,x
-        sta MNDIAL,x
-        dex
-        bpl @s
-        ldy #4
-        jsr MNDO
-        plx
-        inx
-        inx
-        jsr MNSKIP          ; THE COMMAND
-        jsr MNRUN
-        jmp MENU
 @dos:   jmp PROMPT
+@go:    sty MNKEY           ; (WHERE THE "|" IS)
+        jsr PRINT
+        .byte $0D,$0A,0
+        ldx #MNSEA-MNSTRS   ; "SE D"
+        jsr MNSET
+        ldy #1
+        lda (MNP),y
+        jsr UCASE
+        sta MNDIAL+3
+        jsr DOCMD
+        ldy MNKEY           ; THE COMMAND, AFTER THE "|" AND SPACES
+@s:     iny
+        lda (MNP),y
+        cmp #' '
+        beq @s
+        ldx #0
+@c:     lda (MNP),y
+        beq @ce
+        cmp #$0D
+        beq @ce
+        sta MNDIAL,x
+        inx
+        iny
+        bne @c
+@ce:    lda #$0D
+        sta MNDIAL,x
+        jsr MNRUN
+        jsr DOCMD
+        jmp MENU
 
-; PRINT THE TEXT AT MNTAB,X; X AFTER ITS 0
-MNSTR:  lda MNTAB,x
-        inx
-        cmp #0
-        beq @r
-        jsr OUTCH
-        bra MNSTR
-@r:     rts
-MNSKIP: lda MNTAB,x
-        inx
-        cmp #0
-        bne MNSKIP
+MNTOP:  lda MNB             ; BACK TO THE FIRST LINE
+        sta MNP
+        lda MNB+1
+        sta MNP+1
         rts
-; RUN THE DOS COMMAND AT MNTAB,X
-MNRUN:  ldy #0
-@c:     lda MNTAB,x
-        beq @e
+; A "|" ON THIS LINE?  C=1: Y = WHERE
+MNBAR:  ldy #0
+@l:     lda (MNP),y
+        beq @no
+        cmp #$0D
+        beq @no
+        cmp #'|'
+        beq @y
+        iny
+        bne @l
+@no:    clc
+        rts
+@y:     sec
+        rts
+; ON TO THE NEXT LINE (OR STAY AT THE 0 AT THE END)
+MNNEXT: lda (MNP)
+        beq @r
+        inc MNP
+        bne @1
+        inc MNP+1
+@1:     cmp #$0D
+        bne MNNEXT
+@r:     rts
+; COMMAND X OF MNSTRS INTO CMDBUF (WITH ITS CR); MNCMD ALSO RUNS IT
+MNCMD:  jsr MNSET
+        jmp DOCMD
+MNSET:  ldy #0
+@c:     lda MNSTRS,x
         sta MNDIAL,y
         inx
         iny
-        bra @c
-@e:
-MNDO:   lda #$0D            ; (Y = LENGTH)
-        sta MNDIAL,y
-        lda #<MNDIAL
+        cmp #$0D
+        bne @c
+MNRUN:  lda #<MNDIAL
         sta INBUF
         lda #>MNDIAL
         sta INBUFH
+        lda #0
+        sta CMDPOS
         lda #$28
         sta CMDLEN
-        jmp DOCMD
+        rts
+MNSTRS:
+MNSEA:  .byte "SE A",$0D
+MNMLM:  .byte "ML MENU",$0D
+MNCAS:  .byte "CA 7000=00,1",$0D
 
 ; A DOS ERROR (THE DOS HAS PRINTED IT)
 MNERR:  jsr PRINT
@@ -125,13 +236,9 @@ MNERR:  jsr PRINT
         jsr GETKEY
         jmp MENU
 
-; KEY, DRIVE, DESCRIPTION, 0, COMMAND, 0 ... THEN 0
-MNTAB:
-        .byte "1C", "CALC65 spreadsheet",0, "MR CALC65.APP",0
-        .byte "2C", "DB65 database",0,      "MR DB65.APP",0
-        .byte "3C", "WP65 word processor",0, "MR WP65.APP",0
-        .byte "4C", "Space Invaders",0,     "MR INVADERS.MC",0
-        .byte "5A", "BASIC",0,              "BA",0
-        .byte "6A", "Assembler",0,          "AS",0
+; THE CHOICES WHEN THERE IS NO MENU FILE.  A 0 ENDS THEM.
+MNTAB:  .byte "  SBC65 FPGA  -  OS-65D V3.3",$0D
+        .byte "  (no MENU file on drive A)",$0D,$0D
+        .byte "1A BASIC|BA",$0D
+        .byte "2A Assembler|AS",$0D
         .byte 0
-MNSE:   .byte "SE "
