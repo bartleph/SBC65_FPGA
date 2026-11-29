@@ -2,7 +2,7 @@
 
 An OSI-style 65C02 single-board computer, running a ROM-resident OS-65D V3.3 DOS, rebuilt in a Cyclone 10 LP FPGA (10CL006YE144C8G core board) with external SRAM, a built-in composite-video terminal, a PS/2 keyboard and SD-card "disks".
 
-The blog about the project, CALC65 and DB65: **[blog.bartvoip.co.uk](https://blog.bartvoip.co.uk)**.
+The blog about the project, CALC65, DB65 and WP65: **[blog.bartvoip.co.uk](https://blog.bartvoip.co.uk)**.
 
 - **CPU:** 65C02 at 1 MHz (50 MHz / `CPU_DIV`)
 - **Console:** 6850 ACIA, 8N1, 19200 baud by default, 3.3 V TTL
@@ -260,7 +260,7 @@ All set in `sbc65.qsf`.
 
 1. Open `sbc65.qpf` in Quartus Prime Lite and compile.
 2. Program `output_files/sbc65.sof` with the USB-Blaster (lost at power off). To make it permanent: File > Convert Programming Files > `.jic`, configuration device EPCS16 (the board's Winbond 25Q16), flash loader 10CL006Y, add `sbc65.sof`, then program the `.jic`.
-3. The build boots the OS-65D ROM straight to the `A*` prompt; with an SD card made by hfe2sd, `DI`, `BA` etc. work.
+3. The build boots the OS-65D ROM straight to the `A*` prompt or MENU ; with an SD card made by hfe2sd, `DI`, `BA` etc. work.
 
 With the test ROM instead (`bin2vhd testrom/testrom.bin rtl/rom_image_pkg.vhd`) the screen (and the serial terminal) show:
 
