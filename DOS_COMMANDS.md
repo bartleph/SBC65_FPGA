@@ -24,7 +24,7 @@ How to read the table:
 | `MS ssss eeee name[@xxxx]` | Save memory `ssss`–`eeee` as a named machine-code file. With `@xxxx` it loads back at `xxxx` |
 | `ML name` | Load a machine-code file saved with `MS` |
 | `MR name` | Load a machine-code file and run it |
-| `MN` | The start-up menu (also shown at power-up and after F10). It is in ROM, so when a program it started ends, the menu comes back. `D` or ESC leaves it for the DOS prompt. To change the choices, edit `MNTAB` in `rom/MENU.S` and rebuild the ROM. |
+| `MN` | The start-up menu (also shown at power-up and after F10). The choices come from the WP65 document `MENU` on drive A (see the README). It is in ROM, so when a program it started ends, the menu comes back. `D` or ESC leaves it for the DOS prompt. |
 | `HL` | Load a hex file sent to the console. See the notes below |
 
 ### HL formats

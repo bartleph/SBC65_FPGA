@@ -1,0 +1,10 @@
+  SBC65 FPGA  -  OS-65D V3.3
+
+; key, drive, what the menu shows | the DOS command
+1C CALC65 spreadsheet  | MR CALC65.APP
+2C DB65 database       | MR DB65.APP
+3C WP65 word processor | MR WP65.APP
+4C Space Invaders      | MR INVADERS.MC
+5C XM65 file transfer  | MR XM65
+6A BASIC               | BA
+7A Assembler           | AS

@@ -31,21 +31,33 @@ On-chip memory: 24 ROM + 4 screen + 2 character set = 30 of 30 M9K (full).
 
 ## Start-up menu
 
-At power-up and after F10, the computer shows a menu instead of the DOS prompt:
+At power-up and after F10, the computer shows a menu instead of the DOS prompt, for example:
 
 ```
+  SBC65 FPGA  -  OS-65D V3.3
+
     1   CALC65 spreadsheet
     2   DB65 database
     3   WP65 word processor
-    4   Space Invaders
-    5   BASIC
-    6   Assembler
+    ...
     D   DOS prompt
 ```
 
-Each choice selects a drive and runs a DOS command, for example `SE C` then `MR CALC65.APP`. The menu lives in ROM (`rom/MENU.S`, at `$CD3E`), because the programs use all the RAM. So when a program ends, the menu comes back. BASIC and the assembler leave to the DOS prompt as usual; type `MN` there to get the menu again. If a file isn't found, the DOS error is shown and a key returns to the menu.
+The menu lives in ROM (`rom/MENU.S`), because the programs use all the RAM. So when a program ends, the menu comes back. BASIC and the assembler leave to the DOS prompt as usual; type `MN` there to get the menu again. If a file isn't found, the DOS error is shown and a key returns to the menu.
 
-To change the choices, edit the `MNTAB` table at the end of `rom/MENU.S` (key, drive, description, command) and rebuild the ROM (see [Changing things](#changing-things)).
+**The choices come from a file called `MENU` on drive A**, a WP65 document, so you can change them without rebuilding the ROM. Each line is one of:
+
+| Line | Meaning |
+|---|---|
+| `1C CALC65 spreadsheet \| MR CALC65.APP` | a choice: the key (column 1), the drive (column 2), what the menu shows, `\|`, then the DOS command |
+| `; anything` | a comment, not shown |
+| any other line | shown as it is: a title, or a blank line |
+
+`D` (or ESC) always means the DOS prompt, so don't use D as a key.
+
+[`rom/MENU.TXT`](rom/MENU.TXT) is an example. To install it, use [XM65](xm65/README.md): press `U`, give the name `A:MENU`, choose `D` for a document, and send `MENU.TXT` from Tera Term. To change it later, load `A:MENU` in WP65, edit it and save it. Each time the menu is shown, it reads the first track of the file (about 2,000 characters) into `$7000`-`$77FF`.
+
+Without a `MENU` file, the ROM shows a short built-in menu with just BASIC and the assembler.
 
 ## Built-in terminal
 
