@@ -18,6 +18,11 @@ MNKEY   = MNDIAL+$27        ; (ITS LAST BYTE: THE KEY PRESSED)
 MNBUF   = $7000             ; THE MENU FILE'S FIRST TRACK (DOSX'S CO/TY AREA)
 MNP     = $AE               ; POINTER INTO THE MENU TEXT (ZERO PAGE)
 MNB     = $AC               ; THE START OF THE MENU TEXT
+;   $AC-$AF BELONG TO THE DOS (PU CALLS CODE AT $00AC), SO THE MENU
+;   KEEPS THEIR CONTENTS AT MNZS WHILE IT USES THEM, AND PUTS THEM
+;   BACK BEFORE EVERY DOS CALL.
+MNZS    = MNBUF-4           ; ($6FFC-$6FFF)
+MNCB    = MNBUF-$80         ; THE CHOSEN DRIVE AND COMMAND ($6F80-)
 FINDNM  = L_F0D2            ; DOS: THE FILE NAMED AT (INBUF) -> (ENTPL)
 
 ; MNCHK - "MN" GOES TO THE MENU, ANY OTHER COMMAND TO DOSX AS BEFORE
@@ -65,6 +70,7 @@ MENU:   ldx #$28            ; (THE DOS PROMPT'S STACK)
         lda MNBUF+1
         cmp #$3A
         bne MNROM
+        jsr MNSAVE
         sec                 ; ITS END: MNBUF + (END - $3A79), IN THIS TRACK
         lda MNBUF+2
         sbc #$79
@@ -84,6 +90,7 @@ MENU:   ldx #$28            ; (THE DOS PROMPT'S STACK)
         bra MNSHOW
 MNROM:  ldx #$28
         txs
+        jsr MNSAVE
         lda #<MNTAB
         ldy #>MNTAB
 MNSHOW: sta MNB
@@ -138,6 +145,7 @@ MNSHOW: sta MNB
         jsr MNTOP
 @f:     lda (MNP)           ; FIND ITS LINE
         bne @f1
+        jsr MNREST
         jmp MENU
 @f1:    jsr MNBAR
         bcc @fn
@@ -147,36 +155,61 @@ MNSHOW: sta MNB
         beq @go
 @fn:    jsr MNNEXT
         bra @f
-@dos:   jmp PROMPT
+@dos:   jsr MNREST
+        jmp PROMPT
 @go:    sty MNKEY           ; (WHERE THE "|" IS)
-        jsr PRINT
-        .byte $0D,$0A,0
-        ldx #MNSEA-MNSTRS   ; "SE D"
-        jsr MNSET
-        ldy #1
+        ldy #1              ; KEEP THE DRIVE AND THE COMMAND AT MNCB
         lda (MNP),y
         jsr UCASE
-        sta MNDIAL+3
-        jsr DOCMD
+        sta MNCB
         ldy MNKEY           ; THE COMMAND, AFTER THE "|" AND SPACES
 @s:     iny
         lda (MNP),y
         cmp #' '
         beq @s
-        ldx #0
+        ldx #1
 @c:     lda (MNP),y
         beq @ce
         cmp #$0D
         beq @ce
-        sta MNDIAL,x
+        sta MNCB,x
         inx
         iny
-        bne @c
+        cpx #$27
+        bcc @c
 @ce:    lda #$0D
+        sta MNCB,x
+        jsr MNREST          ; (THE DOS'S ZERO PAGE BACK FIRST)
+        jsr PRINT
+        .byte $0D,$0A,0
+        ldx #MNSEA-MNSTRS   ; "SE D"
+        jsr MNSET
+        lda MNCB
+        sta MNDIAL+3
+        jsr DOCMD
+        ldx #0              ; THE COMMAND
+@q:     lda MNCB+1,x
         sta MNDIAL,x
+        inx
+        cmp #$0D
+        bne @q
         jsr MNRUN
         jsr DOCMD
         jmp MENU
+
+; KEEP / PUT BACK THE DOS'S $AC-$AF
+MNSAVE: ldx #3
+@l:     lda MNB,x
+        sta MNZS,x
+        dex
+        bpl @l
+        rts
+MNREST: ldx #3
+@l:     lda MNZS,x
+        sta MNB,x
+        dex
+        bpl @l
+        rts
 
 MNTOP:  lda MNB             ; BACK TO THE FIRST LINE
         sta MNP
