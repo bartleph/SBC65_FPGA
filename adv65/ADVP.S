@@ -253,8 +253,13 @@ RESTART: lda G_INIT         ; THE STATE AT THE START
         dex
         bra @c
 @c2:    stz OVER
-        jsr CRLF
-        stz COL
+        ldx #0              ; CLEAR THE SCREEN (VT100: ESC[H ESC[2J)
+@cl:    lda CLS,x
+        beq @cl2
+        jsr OUTC
+        inx
+        bra @cl
+@cl2:   stz COL
         lda G_TITLE
         ldy G_TITLE+1
         jsr PRAY
@@ -328,6 +333,8 @@ YESNO:  jsr WFLUSH
         stz COL
         lda #0
         rts
+
+CLS:    .byte $1B,"[H",$1B,"[2J",0
 
 ; ---- ONE COMMAND: THE RULES, THEN WHAT IS BUILT IN, THEN THE TURN -----------
 DOCMDX: stz CONT
