@@ -189,6 +189,10 @@ A full-screen word processor in 65C02 assembler, for this FPGA version, in the s
 
 Moves files between the computer and a PC over the serial console with XMODEM, using Tera Term on the PC. It sends and receives exact copies of any DOS file, for backups. It also sends WP65 documents, assembler source and BASIC programs as plain text, and turns text files from the PC back into any of the three. Load `xm65/XM65.HEX` with `HL`, then type `GO 3B00`. See [xm65/README.md](xm65/README.md).
 
+
+## ADV65 adventure creator
+
+Writes and plays text adventures in the style of Colossal Cave. The adventure is a script in a WP65 document: rooms, objects, the words the player can use and rules such as `ON UNLOCK grate / IF CARRIED keys / SAY ...`. ADV65 compiles it into a game that can be played straight away and saved to disk. Games understand short sentences (`PUT COIN IN SLOT`, `GET ALL`), and have scores and treasures, dark rooms and lamps, wandering characters, and SAVE/RESTORE. `adv65/CAVE.TXT` is a small sample. Load `adv65/ADV65.HEX` with `HL`, then type `GO 3B00`. See [adv65/README.md](adv65/README.md).
 ## DA - 65C02 disassembler
 
 `rom/DIS.S`, in the `$C100` ROM after the SD driver.
@@ -252,6 +256,7 @@ All set in `sbc65.qsf`.
 | `calc65/` | CALC65 spreadsheet: source, `CALC65.HEX`, guide, emulator test tools |
 | `db65/` | DB65 database: source, `DB65.HEX`, guide, emulator test tools |
 | `wp65/` | WP65 word processor: source, `WP65.HEX`, guide, emulator test tools |
+| `adv65/` | ADV65 adventure creator: source, `ADV65.HEX`, the sample `CAVE.TXT`, guide, emulator test tools |
 | `xm65/` | XM65 XMODEM file transfer: source, `XM65.HEX`, guide, emulator test tools |
 | `games/invaders/` | Space Invaders for OSI mode: source (ca65 and OSI Assembler), `INVADERS.HEX` |
 | `sim/` | GHDL testbenches and run script |

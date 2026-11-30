@@ -1,0 +1,423 @@
+; LITTLE CAVE - A SMALL ADVENTURE IN THE STYLE OF COLOSSAL CAVE,
+; TO SHOW WHAT ADV65 SCRIPTS CAN DO.  LINES STARTING ; ARE NOTES.
+
+GAME Little Cave Adventure
+INTRO Somewhere nearby is a cave where others have found fortunes in treasure and gold, though it is rumoured that some who enter are never seen again.
+INTRO Bring the treasures back to the building to score points. Type HELP if you get stuck.
+START road
+MAXSCORE 40
+TREASURES building
+CARRY 6
+
+; ---------------------------------------------------------------- ROOMS
+ROOM road
+NAME You're at the end of the road.
+DESC You are standing at the end of a road before a small brick building. Around you is a forest. A small stream flows out of the building and down a gully.
+EXITS N forest, E building, IN building, S valley, D valley, W hill
+
+ROOM hill
+NAME You're on a hill in the road.
+DESC You have walked up a hill, still in the forest. The road slopes back down the other side of the hill. There is a building in the distance.
+EXITS E road, D road
+
+ROOM building
+NAME You're inside the building.
+DESC You are inside a building, a well house for a large spring.
+EXITS W road, OUT road
+
+ROOM forest
+NAME You're in a forest.
+DESC You are in open forest, with a deep valley to one side.
+EXITS S road, E valley, D valley
+
+ROOM valley
+NAME You're in a valley.
+DESC You are in a valley in the forest beside a stream tumbling along a rocky bed.
+EXITS N road, U road, W forest, S slit, D slit
+
+ROOM slit
+NAME You're at the slit in the streambed.
+DESC At your feet all the water of the stream splashes into a 2-inch slit in the rock. Downstream the streambed is bare rock.
+EXITS N valley, U valley, S depression
+
+ROOM depression
+NAME You're outside the grate.
+DESC You are in a 20-foot depression floored with bare dirt. Set into the dirt is a strong steel grate mounted in concrete. A dry streambed leads into the depression.
+EXITS N slit, D below, IN below
+
+ROOM below
+NAME You're below the grate.
+DESC You are in a small chamber beneath a 3x3 steel grate to the surface. A low crawl over cobbles leads inward to the west.
+EXITS U depression, OUT depression, W cobbles
+DARK
+
+ROOM cobbles
+NAME You're in the cobble crawl.
+DESC You are crawling over cobbles in a low passage. There is a dim light at the east end of the passage.
+EXITS E below, W debris
+DARK
+
+ROOM debris
+NAME You're in the debris room.
+DESC You are in a debris room filled with stuff washed in from the surface. A low wide passage with cobbles becomes plugged with mud and debris here, but an awkward canyon leads upward and west. A note on the wall says "MAGIC WORD XYZZY".
+EXITS E cobbles, U canyon, W canyon
+DARK
+
+ROOM canyon
+NAME You're in the awkward canyon.
+DESC You are in an awkward sloping east/west canyon.
+EXITS E debris, D debris, W birdroom, U birdroom
+DARK
+
+ROOM birdroom
+NAME You're in the bird chamber.
+DESC You are in a splendid chamber thirty feet high. The walls are frozen rivers of orange stone. An awkward canyon and a good passage exit from the east and west sides of the chamber.
+EXITS E canyon, W pittop
+DARK
+
+ROOM pittop
+NAME You're at the top of the small pit.
+DESC At your feet is a small pit breathing traces of white mist. An east passage ends here except for a small crack leading on. Rough stone steps lead down the pit.
+EXITS E birdroom, D mists
+DARK
+
+ROOM mists
+NAME You're in the hall of mists.
+DESC You are at one end of a vast hall stretching forward out of sight to the west. There are openings to either side. Nearby, a wide stone staircase leads downward. The hall is filled with wisps of white mist swaying to and fro almost as if alive.
+EXITS U pittop, S nugget, D kingroom
+DARK
+
+ROOM nugget
+NAME You're in the nugget of gold room.
+DESC This is a low room with a crude note on the wall. The note says, "You won't get it up the steps".
+EXITS N mists
+DARK
+
+ROOM kingroom
+NAME You're in the hall of the mountain king.
+DESC You are in the hall of the mountain king, with passages off in all directions.
+EXITS U mists, S jewels, N y2
+DARK
+
+ROOM y2
+NAME You're at "Y2".
+DESC You are in a large room, with a passage to the south. A hollow voice says "PLUGH".
+EXITS S kingroom
+DARK
+
+ROOM jewels
+NAME You're in the south side chamber.
+DESC You are in the south side chamber, which glitters with the light of a thousand tiny crystals.
+EXITS N kingroom
+DARK
+
+; -------------------------------------------------------------- OBJECTS
+OBJECT keys
+NAME a set of keys
+DESC There are some keys on the ground here.
+WORDS KEYS KEY
+EXAMINE A ring of small brass keys. One looks as if it would fit a lock in a grate.
+AT building
+
+OBJECT lamp
+NAME a brass lantern
+DESC There is a shiny brass lamp nearby.
+WORDS LAMP LANTERN
+EXAMINE It is a brass lantern with {fuel} turns of oil left in it.
+AT building
+LIGHT
+
+OBJECT food
+NAME some tasty food
+DESC There is food here.
+WORDS FOOD
+AT building
+
+OBJECT grate
+NAME a steel grate
+WORDS GRATE
+SCENERY
+AT depression
+EXAMINE It is a strong steel grate, set in concrete.
+
+OBJECT cage
+NAME a small wicker cage
+DESC There is a small wicker cage discarded nearby.
+WORDS CAGE
+AT cobbles
+
+OBJECT bird
+NAME a little bird
+DESC A cheerful little bird is sitting here singing.
+WORDS BIRD
+AT birdroom
+
+OBJECT caged
+NAME a little bird in a cage
+DESC There is a little bird in a cage here.
+WORDS BIRD CAGE
+
+OBJECT gold
+NAME a large gold nugget
+DESC There is a large sparkling nugget of gold here!
+WORDS GOLD NUGGET
+TREASURE 10
+AT nugget
+
+OBJECT jewelry
+NAME some precious jewelry
+DESC There is precious jewelry here!
+WORDS JEWELRY JEWELS
+TREASURE 10
+AT jewels
+
+OBJECT snake
+NAME a huge green snake
+DESC A huge green fierce snake bars the way!
+WORDS SNAKE
+FIXED
+AT kingroom
+
+OBJECT dwarf
+NAME a threatening little dwarf
+DESC There is a threatening little dwarf in the room with you!
+WORDS DWARF
+FIXED
+AT kingroom
+MOVES 40
+
+; ---------------------------------------------------- FLAGS AND COUNTERS
+FLAG unlocked
+FLAG warned
+COUNTER fuel 150
+
+; ---------------------------------------------------------------- VERBS
+VERB UNLOCK
+VERB LOCK
+VERB OPEN
+VERB CLOSE
+VERB LIGHT
+VERB TURN SWITCH
+VERB XYZZY
+VERB PLUGH
+VERB HELP
+VERB FEED
+VERB THROW TOSS
+VERB EAT
+VERB RELEASE FREE
+VERB KILL ATTACK HIT
+VERB PUT
+VERB GET CATCH
+VERB JUMP
+
+; ---------------------------------------------------------------- RULES
+; THE GRATE
+ON UNLOCK grate
+IF NOT AT depression
+SAY I see no grate here.
+
+ON UNLOCK grate
+IF NOT CARRIED keys
+SAY You have no keys!
+
+ON UNLOCK grate
+IF unlocked
+SAY It was already unlocked.
+
+ON UNLOCK grate
+SAY The grate is now unlocked.
+SET unlocked
+
+ON OPEN grate
+IF AT depression
+IF NOT unlocked
+SAY The grate is locked.
+
+ON OPEN grate
+IF AT depression
+SAY The grate is open.
+
+ON LOCK grate
+IF AT depression
+IF CARRIED keys
+SAY The grate is now locked.
+CLEAR unlocked
+
+ON D
+IF AT depression
+IF NOT unlocked
+SAY You can't go through a locked steel grate!
+
+ON IN
+IF AT depression
+IF NOT unlocked
+SAY You can't go through a locked steel grate!
+
+; THE LAMP
+ON LIGHT lamp
+IF NOT CARRIED lamp
+SAY You don't have the lamp.
+
+ON LIGHT lamp
+IF fuel = 0
+SAY The lamp has run out of oil.
+
+ON LIGHT lamp
+LIGHTON lamp
+SAY Your lamp is now on.
+LOOK
+
+ON TURN ON lamp
+IF CARRIED lamp
+IF fuel > 0
+LIGHTON lamp
+SAY Your lamp is now on.
+LOOK
+
+ON TURN OFF lamp
+IF CARRIED lamp
+LIGHTOFF lamp
+SAY Your lamp is now off.
+
+EVERY
+IF LIT lamp
+SUB fuel 1
+
+EVERY
+IF LIT lamp
+IF fuel = 30
+SAY Your lamp is getting dim. You'd best start wrapping this up.
+
+EVERY
+IF LIT lamp
+IF fuel = 0
+LIGHTOFF lamp
+SAY Your lamp has run out of oil.
+
+; MAGIC WORDS
+ON XYZZY
+IF AT building
+GOTO debris
+
+ON XYZZY
+IF AT debris
+GOTO building
+
+ON XYZZY
+SAY Nothing happens.
+
+ON PLUGH
+IF AT building
+GOTO y2
+
+ON PLUGH
+IF AT y2
+GOTO building
+
+ON PLUGH
+SAY Nothing happens.
+
+; THE BIRD AND THE CAGE
+ON GET bird
+IF INROOM bird
+IF NOT CARRIED cage
+SAY You can catch the bird, but you cannot carry it.
+
+ON GET bird
+IF INROOM bird
+SAY You catch the bird in the wicker cage.
+MOVE caged CARRIED
+MOVE bird NOWHERE
+MOVE cage NOWHERE
+
+ON DROP bird
+IF CARRIED caged
+IF HERE snake
+SAY The little bird attacks the green snake, and in an astounding flurry drives the snake away.
+MOVE snake NOWHERE
+MOVE caged NOWHERE
+MOVE bird HERE
+MOVE cage HERE
+SCORE 5
+
+ON DROP bird
+IF CARRIED caged
+SAY The little bird flies out of the cage.
+MOVE caged NOWHERE
+MOVE bird HERE
+MOVE cage HERE
+
+ON RELEASE bird
+IF CARRIED caged
+SAY The little bird flies out of the cage.
+MOVE caged NOWHERE
+MOVE bird HERE
+MOVE cage HERE
+
+; A FATAL MISTAKE
+ON JUMP
+IF AT pittop
+SAY You jump into the pit and break every bone in your body!
+DIE
+
+ON JUMP
+SAY You jump up and down. Nothing happens.
+
+; THE GOLD WON'T GO UP THE STEPS
+ON U
+IF AT mists
+IF CARRIED gold
+SAY The stairs are too steep to climb while carrying the heavy nugget.
+
+; THE SNAKE GUARDS THE SOUTH SIDE CHAMBER
+ON S
+IF AT kingroom
+IF INROOM snake
+SAY You can't get by the snake.
+
+ON KILL snake
+IF HERE snake
+SAY Attacking the snake both doesn't work and is very dangerous.
+
+; THE DWARF
+EVERY
+IF INROOM dwarf
+IF CHANCE 30
+SAY The dwarf throws a nasty little knife at you, but misses!
+
+ON KILL dwarf
+IF HERE dwarf
+SAY You kill the dwarf. The body vanishes in a cloud of greasy black smoke.
+MOVE dwarf NOWHERE
+SCORE 5
+
+ON THROW food AT dwarf
+IF CARRIED food
+IF HERE dwarf
+SAY The dwarf catches the food, grins at you and wanders off.
+MOVE food NOWHERE
+MOVE dwarf mists
+
+ON FEED dwarf
+IF CARRIED food
+IF HERE dwarf
+SAY The dwarf grabs the food and stomps off, still muttering.
+MOVE food NOWHERE
+MOVE dwarf mists
+
+ON EAT food
+IF CARRIED food
+SAY Thank you, it was delicious!
+MOVE food NOWHERE
+
+; WINNING: BOTH TREASURES IN THE BUILDING
+EVERY
+IF AT building
+IF gold AT building
+IF jewelry AT building
+SAY You have brought both treasures home. The cave's secrets are yours!
+SCORE 10
+WIN
+
+ON HELP
+SAY Try going places (N, S, E, W, U, D, IN, OUT), taking things (TAKE LAMP, GET ALL), and doing things to them (UNLOCK GRATE, TURN ON LAMP). INVENTORY shows what you carry, SCORE your score, SAVE and RESTORE keep your place.
