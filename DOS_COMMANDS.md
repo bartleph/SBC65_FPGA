@@ -29,7 +29,7 @@ How to read the table:
 
 ### DOS commands from BASIC
 
-In BASIC, a line that starts with `!` is a DOS command, so `!DIR`, `!SE B` or `!PU NAME` do the same as `DISK!"DIR"`, `DISK!"SE B"` and `DISK!"PU NAME"`. Type it straight after the `!`, without quotes. The command goes up to the end of the line or a `:`, so `!SE B:LIST` works too. This only works when you type it at the `Ok` prompt; in a program, use `DISK!"..."` as before.
+In BASIC, a line that starts with `!` is a DOS command, so `!DIR`, `!SE B` or `!PU NAME` do the same as `DISK!"DIR"`, `DISK!"SE B"` and `DISK!"PU NAME"`. Type it straight after the `!`, without quotes. The command goes up to the end of the line or a `:`, so `!DI B:` lists drive B and `!SE B:LIST` changes drive and then lists the program. This only works when you type it at the `Ok` prompt; in a program, use `DISK!"..."` as before.
 
 `!` followed by a line number, or on its own, is still BASIC's line editor (`EDIT`).
 
@@ -52,6 +52,7 @@ While it loads:
 | Command | What it does |
 |---|---|
 | `DI` | Directory sorted by track, then the free tracks |
+| `DI B` / `DI B:` | The same for drive B (or A, C, D), then back to the drive you were on |
 | `DI tt` | Sector map of track `tt` |
 | `RN old new` | Rename a file |
 | `DE name` | Delete a file (asks `SURE?`) |

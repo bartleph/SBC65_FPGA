@@ -873,7 +873,7 @@ package rom_image_pkg is
     x"64",x"FE",x"A5",x"11",x"85",x"FF",x"38",x"E9",x"32",x"8D",x"5E",x"26",x"A9",x"01",x"8D",x"5F",  -- $D5E0
     x"26",x"20",x"CD",x"E4",x"20",x"5A",x"E5",x"4C",x"DA",x"E4",x"AC",x"E5",x"2C",x"B1",x"E1",x"C9",  -- $D5F0
     x"20",x"D0",x"03",x"C8",x"D0",x"F7",x"C9",x"21",x"90",x"0B",x"C9",x"23",x"F0",x"07",x"C9",x"22",  -- $D600
-    x"F0",x"03",x"4C",x"12",x"F1",x"AD",x"5F",x"26",x"8D",x"60",x"35",x"20",x"D6",x"EA",x"0A",x"20",  -- $D610
+    x"F0",x"03",x"4C",x"5D",x"E5",x"AD",x"5F",x"26",x"8D",x"60",x"35",x"20",x"D6",x"EA",x"0A",x"20",  -- $D610
     x"20",x"20",x"44",x"49",x"52",x"45",x"43",x"54",x"4F",x"52",x"59",x"0D",x"0A",x"0A",x"00",x"20",  -- $D620
     x"85",x"F1",x"A2",x"00",x"A0",x"00",x"98",x"20",x"9E",x"D6",x"20",x"B4",x"D6",x"F0",x"05",x"98",  -- $D630
     x"9D",x"A0",x"35",x"E8",x"C8",x"C0",x"20",x"D0",x"ED",x"8E",x"CD",x"35",x"20",x"C8",x"D6",x"A2",  -- $D640
@@ -1119,22 +1119,22 @@ package rom_image_pkg is
     x"3B",x"E5",x"A2",x"57",x"20",x"3B",x"E5",x"AE",x"5D",x"26",x"20",x"3B",x"E5",x"A2",x"58",x"20",  -- $E520
     x"3B",x"E5",x"AD",x"00",x"C0",x"30",x"FB",x"A9",x"83",x"D0",x"A1",x"AD",x"10",x"C0",x"4A",x"4A",  -- $E530
     x"90",x"F9",x"8E",x"11",x"C0",x"60",x"AD",x"10",x"C0",x"4A",x"90",x"FA",x"AD",x"11",x"C0",x"60",  -- $E540
-    x"AD",x"60",x"26",x"85",x"FE",x"AD",x"61",x"26",x"85",x"FF",x"4C",x"C3",x"C1",x"F0",x"02",x"10",  -- $E550
-    x"04",x"A9",x"0B",x"D0",x"A5",x"C9",x"09",x"10",x"F8",x"A9",x"02",x"2C",x"00",x"C0",x"F0",x"DF",  -- $E560
-    x"4A",x"85",x"FA",x"A9",x"20",x"2C",x"00",x"C0",x"D0",x"04",x"A9",x"04",x"D0",x"E5",x"A9",x"01",  -- $E570
-    x"85",x"F6",x"A9",x"03",x"85",x"F8",x"20",x"41",x"E6",x"20",x"18",x"E6",x"A9",x"FE",x"2D",x"02",  -- $E580
-    x"C0",x"8D",x"02",x"C0",x"A2",x"02",x"20",x"1B",x"E6",x"A9",x"FF",x"2D",x"02",x"C0",x"8D",x"02",  -- $E590
-    x"C0",x"20",x"18",x"E6",x"A2",x"76",x"20",x"3B",x"E5",x"AE",x"5E",x"26",x"20",x"3B",x"E5",x"AE",  -- $E5A0
-    x"5F",x"26",x"86",x"FD",x"20",x"3B",x"E5",x"A0",x"00",x"B1",x"FE",x"AA",x"20",x"3B",x"E5",x"C8",  -- $E5B0
-    x"D0",x"F7",x"E6",x"FF",x"C6",x"FD",x"D0",x"F1",x"A2",x"47",x"20",x"3B",x"E5",x"A2",x"53",x"20",  -- $E5C0
-    x"3B",x"E5",x"AD",x"5F",x"26",x"0A",x"85",x"FD",x"0A",x"65",x"FD",x"AA",x"20",x"1B",x"E6",x"AD",  -- $E5D0
-    x"02",x"C0",x"09",x"01",x"8D",x"02",x"C0",x"A2",x"05",x"20",x"1B",x"E6",x"A9",x"02",x"20",x"8F",  -- $E5E0
-    x"E4",x"18",x"8A",x"65",x"FF",x"38",x"ED",x"5F",x"26",x"85",x"FF",x"20",x"82",x"E6",x"B0",x"27",  -- $E5F0
-    x"C6",x"F8",x"D0",x"ED",x"C6",x"F6",x"30",x"0C",x"8A",x"65",x"FF",x"38",x"ED",x"5F",x"26",x"85",  -- $E600
-    x"FF",x"4C",x"82",x"E5",x"A9",x"02",x"D0",x"26",x"20",x"79",x"E4",x"A9",x"31",x"24",x"00",x"38",  -- $E610
-    x"E9",x"05",x"B0",x"F9",x"CA",x"D0",x"F4",x"60",x"AD",x"00",x"C0",x"30",x"05",x"AD",x"B4",x"28",  -- $E620
-    x"F0",x"0A",x"AD",x"10",x"C0",x"4A",x"90",x"F0",x"AD",x"11",x"C0",x"60",x"A9",x"09",x"4C",x"C8",  -- $E630
-    x"E7",x"4C",x"3A",x"C1",x"20",x"28",x"E6",x"C9",x"43",x"D0",x"F9",x"20",x"28",x"E6",x"C9",x"57",  -- $E640
+    x"AD",x"60",x"26",x"85",x"FE",x"AD",x"61",x"26",x"85",x"FF",x"4C",x"C3",x"C1",x"29",x"DF",x"38",  -- $E550
+    x"E9",x"40",x"F0",x"55",x"C9",x"05",x"B0",x"51",x"AA",x"C8",x"B1",x"E1",x"C9",x"3A",x"F0",x"04",  -- $E560
+    x"C9",x"21",x"B0",x"45",x"AD",x"5C",x"26",x"8D",x"66",x"35",x"AD",x"5D",x"26",x"8D",x"70",x"35",  -- $E570
+    x"8E",x"5C",x"26",x"20",x"E9",x"D1",x"A9",x"9D",x"8D",x"62",x"35",x"A9",x"E5",x"8D",x"63",x"35",  -- $E580
+    x"BA",x"8E",x"61",x"35",x"20",x"15",x"D6",x"20",x"A6",x"E5",x"4C",x"00",x"D2",x"20",x"A6",x"E5",  -- $E590
+    x"20",x"00",x"D2",x"6C",x"64",x"35",x"AD",x"66",x"35",x"8D",x"5C",x"26",x"AD",x"70",x"35",x"8D",  -- $E5A0
+    x"5D",x"26",x"AD",x"60",x"35",x"8D",x"5F",x"26",x"60",x"4C",x"12",x"F1",x"FF",x"FF",x"FF",x"FF",  -- $E5B0
+    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $E5C0
+    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $E5D0
+    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $E5E0
+    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $E5F0
+    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $E600
+    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $E610
+    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $E620
+    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $E630
+    x"FF",x"4C",x"3A",x"C1",x"20",x"28",x"E6",x"C9",x"43",x"D0",x"F9",x"20",x"28",x"E6",x"C9",x"57",  -- $E640
     x"D0",x"F5",x"20",x"46",x"E5",x"CD",x"5D",x"26",x"F0",x"04",x"A9",x"05",x"D0",x"E0",x"20",x"46",  -- $E650
     x"E5",x"CE",x"5E",x"26",x"F0",x"14",x"A9",x"00",x"85",x"F9",x"20",x"15",x"E7",x"90",x"0F",x"AD",  -- $E660
     x"5E",x"26",x"C5",x"F9",x"D0",x"F4",x"C5",x"FB",x"D0",x"04",x"EE",x"5E",x"26",x"60",x"A9",x"0A",  -- $E670

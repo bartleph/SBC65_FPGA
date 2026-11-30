@@ -5453,127 +5453,55 @@ L_E54F:
 ; WRSEC - write sector DSECT, DPAGE pages from (MEMLO), then verify
 WRSEC:
         jmp SD_WRSEC                      ; $E55A  (SD) was LDA DPAGE
-        beq L_E561                        ; $E55D  F0 02
-        bpl L_E565                        ; $E55F  10 04
-L_E561:
-        lda #$0B                          ; $E561  A9 0B
-L_E563:
-        bne L_E50A                        ; $E563  D0 A5
-L_E565:
-        cmp #$09                          ; $E565  C9 09
-        bpl L_E561                        ; $E567  10 F8
-        lda #$02                          ; $E569  A9 02
-        bit PIAA                          ; $E56B  2C 00 C0
-        beq L_E54F                        ; $E56E  F0 DF
-        lsr a                             ; $E570  4A
-        sta SECPGS                        ; $E571  85 FA
-        lda #$20                          ; $E573  A9 20
-        bit PIAA                          ; $E575  2C 00 C0
-        bne L_E57E                        ; $E578  D0 04
-        lda #$04                          ; $E57A  A9 04
-        bne L_E563                        ; $E57C  D0 E5
-L_E57E:
-        lda #$01                          ; $E57E  A9 01
-        sta WRTRY                         ; $E580  85 F6
-L_E582:
-        lda #$03                          ; $E582  A9 03
-        sta RDTRY2                        ; $E584  85 F8
-        jsr FINDHDR                       ; $E586  20 41 E6
-        jsr L_E618                        ; $E589  20 18 E6
-        lda #$FE                          ; $E58C  A9 FE
-        and PIAB                          ; $E58E  2D 02 C0
-        sta PIAB                          ; $E591  8D 02 C0
-        ldx #$02                          ; $E594  A2 02
-        jsr L_E61B                        ; $E596  20 1B E6
-        lda #$FF                          ; $E599  A9 FF
-        and PIAB                          ; $E59B  2D 02 C0
-        sta PIAB                          ; $E59E  8D 02 C0
-        jsr L_E618                        ; $E5A1  20 18 E6
-        ldx #$76                          ; $E5A4  A2 76
-        jsr DWRBYT                        ; $E5A6  20 3B E5
-        ldx DSECT                         ; $E5A9  AE 5E 26
-        jsr DWRBYT                        ; $E5AC  20 3B E5
-        ldx DPAGE                         ; $E5AF  AE 5F 26
-        stx DTMP                          ; $E5B2  86 FD
-        jsr DWRBYT                        ; $E5B4  20 3B E5
-        ldy #$00                          ; $E5B7  A0 00
-L_E5B9:
-        lda (MEMLO),y                     ; $E5B9  B1 FE
-        tax                               ; $E5BB  AA
-        jsr DWRBYT                        ; $E5BC  20 3B E5
-        iny                               ; $E5BF  C8
-        bne L_E5B9                        ; $E5C0  D0 F7
-        inc MEMHI                         ; $E5C2  E6 FF
-        dec DTMP                          ; $E5C4  C6 FD
-        bne L_E5B9                        ; $E5C6  D0 F1
-        ldx #$47                          ; $E5C8  A2 47
-        jsr DWRBYT                        ; $E5CA  20 3B E5
-        ldx #$53                          ; $E5CD  A2 53
-        jsr DWRBYT                        ; $E5CF  20 3B E5
-        lda DPAGE                         ; $E5D2  AD 5F 26
-        asl a                             ; $E5D5  0A
-        sta DTMP                          ; $E5D6  85 FD
-        asl a                             ; $E5D8  0A
-        adc DTMP                          ; $E5D9  65 FD
-        tax                               ; $E5DB  AA
-        jsr L_E61B                        ; $E5DC  20 1B E6
-        lda PIAB                          ; $E5DF  AD 02 C0
-        ora #$01                          ; $E5E2  09 01
-        sta PIAB                          ; $E5E4  8D 02 C0
-        ldx #$05                          ; $E5E7  A2 05
-        jsr L_E61B                        ; $E5E9  20 1B E6
-        lda #$02                          ; $E5EC  A9 02
-        jsr L_E48F                        ; $E5EE  20 8F E4
-L_E5F1:
-        clc                               ; $E5F1  18
-        txa                               ; $E5F2  8A
-        adc MEMHI                         ; $E5F3  65 FF
-        sec                               ; $E5F5  38
-        sbc DPAGE                         ; $E5F6  ED 5F 26
-        sta MEMHI                         ; $E5F9  85 FF
-        jsr RDCMP                         ; $E5FB  20 82 E6
-        bcs L_E627                        ; $E5FE  B0 27
-        dec RDTRY2                        ; $E600  C6 F8
-        bne L_E5F1                        ; $E602  D0 ED
-        dec WRTRY                         ; $E604  C6 F6
-        bmi L_E614                        ; $E606  30 0C
-        txa                               ; $E608  8A
-        adc MEMHI                         ; $E609  65 FF
-        sec                               ; $E60B  38
-        sbc DPAGE                         ; $E60C  ED 5F 26
-        sta MEMHI                         ; $E60F  85 FF
-        jmp L_E582                        ; $E611  4C 82 E5
-L_E614:
-        lda #$02                          ; $E614  A9 02
-        bne L_E63E                        ; $E616  D0 26
-L_E618:
-        jsr L_E479                        ; $E618  20 79 E4
-L_E61B:
-        lda #$31                          ; $E61B  A9 31
-L_E61D:
-        bit $00                           ; $E61D  24 00
-        sec                               ; $E61F  38
-        sbc #$05                          ; $E620  E9 05
-        bcs L_E61D                        ; $E622  B0 F9
-        dex                               ; $E624  CA
-        bne L_E61B                        ; $E625  D0 F4
-L_E627:
-        rts                               ; $E627  60
-DRDIDX:
-        lda PIAA                          ; $E628  AD 00 C0
-        bmi L_E632                        ; $E62B  30 05
-        lda NOERR9                        ; $E62D  AD B4 28
-        beq L_E63C                        ; $E630  F0 0A
-L_E632:
-        lda DACIAS                        ; $E632  AD 10 C0
-        lsr a                             ; $E635  4A
-        bcc DRDIDX                        ; $E636  90 F0
-        lda DACIAD                        ; $E638  AD 11 C0
-        rts                               ; $E63B  60
-L_E63C:
-        lda #$09                          ; $E63C  A9 09
-L_E63E:
-        jmp ERROR                         ; $E63E  4C C8 E7
+; (THE ORIGINAL FLOPPY WRITE CODE THAT WAS HERE, $E55D-$E640, IS NOT USED
+; WITH THE SD CARD; THE SPACE NOW HOLDS DIDRV.)
+
+; DIDRV - "DI B" / "DI B:": LIST THE DIRECTORY OF ANOTHER DRIVE, THEN GO
+; BACK TO THE DRIVE (AND TRACK) WE WERE ON, ALSO AFTER AN ERROR. DOSX'S
+; DI COMES HERE WITH ITS ARGUMENT IN A AND Y = ITS POSITION; ANYTHING
+; THAT ISN'T A-D FOLLOWED BY ":" OR THE END GOES ON TO THE OLD DI TT.
+DIDRV:  and #$DF                          ; a-d AS A-D
+        sec
+        sbc #'@'                          ; A-D -> 1-4
+        beq DIOLDJ
+        cmp #5
+        bcs DIOLDJ
+        tax
+        iny
+        lda (INBUF),y
+        cmp #':'
+        beq @d
+        cmp #$21
+        bcs DIOLDJ
+@d:     lda DRIVE                         ; REMEMBER WHERE WE ARE
+        sta DOSX::D0
+        lda CURTRK
+        sta DOSX::TRKT                    ; (TRKT+0 IS NOT USED BY CO)
+        stx DRIVE                         ; THE SD DRIVER'S SELECT IS JUST THIS
+        jsr DOSX::SETTRAP                 ; A DOS ERROR COMES BACK TO DIERR
+        lda #<DIERR
+        sta DOSX::RESL
+        lda #>DIERR
+        sta DOSX::RESL+1
+        tsx
+        stx DOSX::SAVSP
+        jsr DOSX::DISORT                  ; THE SORTED LISTING
+        jsr DIRST
+        jmp DOSX::CLRTRAP
+DIERR:  jsr DIRST
+        jsr DOSX::CLRTRAP
+        jmp (DOSX::OVECL)                 ; ON TO THE NORMAL ERROR EXIT
+DIRST:  lda DOSX::D0                      ; BACK TO THE OLD DRIVE AND TRACK
+        sta DRIVE
+        lda DOSX::TRKT
+        sta CURTRK
+        lda DOSX::SAVPG
+        sta DPAGE
+        rts
+DIOLDJ: jmp $F112                         ; THE ORIGINAL DI TT
+        .res $E641 - *, $FF
+DRDIDX  = $E628     ; (OLD FLOPPY ROUTINES THAT WERE HERE, STILL NAMED BY THE
+L_E63E  = $E63E     ;  UNUSED FLOPPY CODE BELOW; NOT CALLED WITH THE SD CARD)
 
 ; FINDHDR - find the track header, then skip to the end of sector DSECT-1
 FINDHDR:
