@@ -4,7 +4,8 @@
 ;* HL                 LOAD INTEL HEX OR MOS (;) FROM THE CONSOLE *
 ;* CO S D [TT[-TT]]   COPY TRACKS FROM DRIVE S TO DRIVE D        *
 ;* RN OLD NEW         RENAME A FILE                              *
-;* DI                 DIRECTORY SORTED BY TRACK + FREE TRACKS    *
+;* DI [D[:]]          DIRECTORY SORTED BY TRACK + FREE TRACKS    *
+;*                    (OF DRIVE D, THEN BACK TO THE CURRENT ONE) *
 ;*                    (DI TT STILL GIVES THE TRACK'S SECTOR MAP) *
 ;* TY NAME            TYPE A TEXT FILE                           *
 ;* VE [TT[-TT]]       VERIFY: READ EVERY SECTOR                  *
@@ -897,7 +898,7 @@ DIX:    ldy CMDPOS
         beq DISORT
         cmp #'"'
         beq DISORT
-        jmp DIOLD
+        jmp ::DIDRV         ; DI B / DI B: (IN THE ROM AT $E55D), ELSE DIOLD
 DISORT: lda DPAGE
         sta SAVPG
         jsr PRINT
