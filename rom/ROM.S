@@ -4661,6 +4661,25 @@ MSCK:   lda DX_CK           ; C=1 IF THE CHECKSUM OR A HEX DIGIT WAS BAD
         rts
 
         .include "MENU.S"           ; THE START-UP MENU (MN)
+
+; BANG - BASIC'S EDIT TOKEN ($91; "!" AT THE START OF A LINE). A = THE
+; CHARACTER AFTER IT, TXTPTR ($C7) POINTS AT IT. SEE BANGCR AT $F161.
+BANG:   and #$DF                          ; a-z AS A-Z
+        cmp #'A'
+        bcc BANGED
+        cmp #'Z'+1
+        bcs BANGED
+        ldy #0
+@lp:    lda ($C7),y                       ; COPY UP TO THE END OF THE
+        beq @x                            ; LINE OR A ":"
+        cmp #':'
+        beq @x
+        sta CMDBUF,y
+        iny
+        cpy #$26
+        bcc @lp
+@x:     jmp BEND
+BANGED: jmp $ED20                         ; EDIT
 MNEND:
         .res $D000 - *, $FF
 
@@ -6672,8 +6691,8 @@ L_EDB8:
         bne L_EDC6                        ; $EDBA  D0 0A
         cpx $3753                         ; $EDBC  EC 53 37
         bne L_EDC6                        ; $EDBF  D0 05
-        lda #$91                          ; $EDC1  A9 91
-        jmp $05C3                         ; $EDC3  4C C3 05
+        jmp BANGCR                        ; $EDC1  (WAS LDA #$91 / JMP $05C3): "!" AT THE START OF A LINE
+        .byte $FF,$FF                     ; $EDC4
 L_EDC6:
         jmp $05C5                         ; $EDC6  4C C5 05
         lda $3753                         ; $EDC9  AD 53 37
@@ -7198,9 +7217,34 @@ FNDCMP:
         jsr UCASE                         ; $F15A  20 0F F0
         cmp NAMBUF,y                      ; $F15D  D9 28 35
         rts                               ; $F160  60
-        .res 16, $FF                      ; $F161
-        .res 16, $FF                      ; $F171
-        .byte $FF,$FF,$FF,$FF             ; $F181
+
+; ----------------------------------------------------------------------
+; "!" FOR DOS COMMANDS IN BASIC:  !DIR  !SE B  !LO NAME  (SAME AS
+; DISK!"...").  BASIC'S TOKENISER ALREADY TURNS "!" AT THE START OF A
+; LINE INTO THE EDIT TOKEN ($91). BANGCR ALSO PUTS THE TOKENISER INTO
+; DATA MODE ($10 BIT 6) SO THE REST OF THE LINE IS KEPT AS TYPED, UP TO
+; A ":". BANG (MENU.S AREA, $CFxx) RUNS IT: A LETTER AFTER THE TOKEN
+; MEANS A DOS COMMAND, ANYTHING ELSE IS STILL EDIT (! ALONE, !100).
+; ----------------------------------------------------------------------
+BANGCR: lda #$49                          ; DATA MODE: NO KEYWORDS
+        sta $10
+        lda #$91                          ; THE EDIT TOKEN
+        jmp $05C3                         ; STORE IT, GO ON TOKENISING
+; BEND - Y = LENGTH OF THE COMMAND COPIED TO CMDBUF
+BEND:   sty CMDLEN
+        tya                               ; TXTPTR PAST THE COMMAND
+        clc
+        adc $C7
+        sta $C7
+        bcc @1
+        inc $C8
+@1:     jsr $211C                         ; DISK!'S HELPER (AFTER ITS FRESTR): SAVE SP
+                                          ; FOR THE RETURN, BASIC'S POINTERS, $3A7D
+        lda #<CMDBUF                      ; DSKFIX COPIES ($6F) TO CMDBUF:
+        sta $6F                           ; POINT IT AT CMDBUF ITSELF
+        lda #>CMDBUF
+        sta $70
+        jmp $2265                         ; DISK! CODE: JSR DSKFIX, JSR DOCMD, SWAP BACK
 
 ; LDDIR - read the directory (track 12, sectors 1 and 2) to $3300/$3400
 LDDIR:
@@ -7828,7 +7872,7 @@ D_F589:
 PATCH_F778:
         .word $0222                       ; $F778
         .byte $6F     ; was $6F
-        .word $ED1F
+        .word BANG-1                      ; EDIT ($91): "!cmd" -> DOS, else EDIT ($ED20)
         .word $0460                       ; $F77D
         .byte $A1     ; was $A1
         .word $E329
