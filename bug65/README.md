@@ -25,7 +25,7 @@ BUG65  PC=6010  A=48 X=00 Y=00 SP=22  nv-Bdizc
 STACK  09 60 7E A0 02 04 00 00
 7000: 48 00 00 00 00 00 00 00  H.......
 ...
-S STEP O OVER G GO T TO RTS B BREAK C CLEAR R REG M MEM D DIS Q
+S STEP O OVER G GO T RTS B BRK C CLR P PC R REG M MEM D DIS Q
 ```
 
 `>` marks the next instruction to run (PC) and `*` a breakpoint. In the flags, capitals are set and small letters are clear. `STACK` shows the bytes on the stack, starting with the top one.
@@ -48,7 +48,7 @@ A typical session:
 
 1. Assemble your program with AS, with its code somewhere in `$3B00`-`$9FFF` (for example `*=$6000`), and go back to the DOS.
 2. `MR BUG65`.
-3. `R`, then `PC START` (or `PC 6000`).
+3. `P`, then `START` (or `6000`).
 4. `S`, `S`, `S`... or `B` and a label, then `G`.
 5. `Q` to go back to the DOS.
 
@@ -62,6 +62,7 @@ A typical session:
 | `T` | **To the RTS**: run until the current subroutine returns (to the address on the stack). |
 | `B` | Breakpoint on or off. Type an address or a label, or nothing for the PC. Up to 8. |
 | `C` | Clear all the breakpoints. |
+| `P` | Set the PC: type an address or a label, such as `6000` or `START`. |
 | `R` | Change a register: `A 12`, `X FF`, `Y 0`, `S 20` (stack pointer), `P 30` (flags), `PC 6000` or `PC LOOP`. |
 | `M` | Show memory from an address in the window, and change bytes there: `M 7000` shows it, and `M 7000 41 42 43` also writes `41 42 43` from `$7000`. |
 | `D` | Disassemble from another address (blank goes back to the PC). The view follows the PC again when you step off it. |

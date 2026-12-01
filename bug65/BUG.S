@@ -327,6 +327,8 @@ KEYS:   .byte 'S'
         .word K_CLR-1
         .byte 'R'
         .word K_REG-1
+        .byte 'P'
+        .word K_PC-1
         .byte 'M'
         .word K_MEM-1
         .byte 'D'
@@ -613,6 +615,20 @@ K_CLR:  ldx #NBP-1
         dex
         bpl @l
         jmp MAIN
+
+; P: A NEW PC (AN ADDRESS OR A LABEL)
+K_PC:   lda #<PPC
+        ldy #>PPC
+        jsr ASK
+        jsr GETVAL
+        bcs @bad
+        beq @bad
+        lda VAL
+        sta RPC
+        lda VAL+1
+        sta RPC+1
+        jmp MAIN
+@bad:   jmp BADVAL
 
 ; R: A, X, Y, S, P OR PC, THEN A VALUE
 K_REG:  lda #<PREG
@@ -1199,7 +1215,7 @@ DRAW:   jsr CLS             ; (A NEW VIEW ONLY IF PC IS OFF THIS ONE)
         lda #23
         jsr GOTOL
         jsr PRS
-        .byte "S STEP O OVER G GO T TO RTS B BREAK C CLEAR R REG M MEM D DIS Q",0
+        .byte "S STEP O OVER G GO T RTS B BRK C CLR P PC R REG M MEM D DIS Q",0
         jsr GOTOB
         lda MSG
         ldy MSG+1
@@ -1456,10 +1472,13 @@ GOTOL:  pha
         jsr PRS
         .byte ";1H",0
         rts
-GOTOB:  lda #24
-        jmp GOTOL
+GOTOB:  lda #24              ; THE BOTTOM LINE, CLEARED
+        jsr GOTOL
+        jsr PRS
+        .byte ESC,"[K",0
+        rts
 
-MHELLO: .byte "SET PC WITH R (E.G. PC 6000 OR PC START), THEN S OR G",0
+MHELLO: .byte "SET THE PC WITH P (E.G. 6000 OR START), THEN S OR G",0
 MEXIT:  .byte "YOUR PROGRAM HAS RETURNED (ITS LAST RTS)",0
 MBRK:   .byte "STOPPED AT A BRK IN YOUR PROGRAM (S STEPS PAST IT)",0
 MNOSTEP: .byte "CAN'T STEP A WAI OR STP",0
@@ -1470,6 +1489,7 @@ PBRK:   .byte "BREAKPOINT ON/OFF AT (BLANK = PC): ",0
 PREG:   .byte "REGISTER (A X Y S P PC) AND VALUE: ",0
 PMEM:   .byte "MEMORY AT [AND NEW BYTES]: ",0
 PDIS:   .byte "DISASSEMBLE FROM (BLANK = PC): ",0
+PPC:    .byte "NEW PC (ADDRESS OR LABEL): ",0
 
         .segment "TAIL"
         .byte 0             ; $AFFD: BUGMAG (0 UNTIL BUG65 STARTS)
