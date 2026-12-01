@@ -5702,6 +5702,19 @@ TIDIG:  sec                     ; A DIGIT? C=0, A = 0-9
         sbc #'0'
         cmp #10
         rts
+; IRQH - THE IRQ/BRK VECTOR.  IF THE BUG65 DEBUGGER IS IN MEMORY ($DB
+; AT $AFFD) A BRK GOES TO IT THROUGH ITS VECTOR AT $AFFE; OTHERWISE
+; JUST RETURN, AS BEFORE.
+BUGMAG  = $AFFD
+BUGVEC  = $AFFE
+IRQH:   pha
+        lda BUGMAG
+        cmp #$DB
+        bne @r
+        pla
+        jmp (BUGVEC)
+@r:     pla
+        rti
 .endif
         .res $E770 - *, $FF
 
@@ -8834,4 +8847,8 @@ L_FFF7:
         jmp L_FED9                        ; $FFF7  4C D9 FE
 
 ; 6502 VECTORS
+.if FPGA48
+        .word $F59D, RESET, IRQH          ; $FFFA  (IRQ/BRK: SEE IRQH)
+.else
         .word $F59D, RESET, $F59D         ; $FFFA
+.endif

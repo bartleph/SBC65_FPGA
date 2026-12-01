@@ -212,6 +212,10 @@ Moves files between the computer and a PC over the serial console with XMODEM, u
 ## ADV65 adventure creator
 
 Writes and plays text adventures in the style of Colossal Cave. The adventure is a script in a WP65 document: rooms, objects, the words the player can use and rules such as `ON UNLOCK grate / IF CARRIED keys / SAY ...`. ADV65 compiles it into a game that can be played straight away and saved to disk. Games understand short sentences (`PUT COIN IN SLOT`, `GET ALL`), and have scores and treasures, dark rooms and lamps, wandering characters, and SAVE/RESTORE. `adv65/CAVE.TXT` is a small sample. Load `adv65/ADV65.HEX` with `HL`, then type `GO 3B00`. See [adv65/README.md](adv65/README.md).
+## BUG65 debugger
+
+A full-screen 65C02 debugger. It lets you step through a program, step over a `JSR`, run to a breakpoint (up to 8) or to the end of the current subroutine, and change registers and memory. It shows the labels from your last assembly (the AS symbol table) in the disassembly, and you can type labels instead of addresses. It lives at `$A000`-`$AFFF`. Load `bug65/BUG65.HEX` with `HL`, save it with `MS A000 AFFF BUG65`, and run it with `MR BUG65`. It needs the ROM in this version: the IRQ/BRK vector goes to `IRQH`, which passes a `BRK` to BUG65 while it is running. See [bug65/README.md](bug65/README.md).
+
 ## DA - 65C02 disassembler
 
 `rom/DIS.S`, in the `$C100` ROM after the SD driver.
@@ -277,6 +281,7 @@ All set in `sbc65.qsf`.
 | `db65/` | DB65 database: source, `DB65.HEX`, guide, emulator test tools |
 | `wp65/` | WP65 word processor: source, `WP65.HEX`, guide, emulator test tools |
 | `adv65/` | ADV65 adventure creator: source, `ADV65.HEX`, the sample `CAVE.TXT`, guide, emulator test tools |
+| `bug65/` | BUG65 debugger: source, `BUG65.HEX`, guide, emulator test tools |
 | `xm65/` | XM65 XMODEM file transfer: source, `XM65.HEX`, guide, emulator test tools |
 | `games/invaders/` | Space Invaders for OSI mode: source (ca65 and OSI Assembler), `INVADERS.HEX` |
 | `sim/` | GHDL testbenches and run script |

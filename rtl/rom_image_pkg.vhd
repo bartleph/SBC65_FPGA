@@ -1152,7 +1152,7 @@ package rom_image_pkg is
     x"4E",x"4F",x"20",x"43",x"4C",x"4F",x"43",x"4B",x"0D",x"0A",x"00",x"60",x"FF",x"FF",x"FF",x"FF",  -- $E730
     x"FF",x"18",x"60",x"4C",x"0D",x"C1",x"20",x"FF",x"E4",x"A9",x"D0",x"20",x"1F",x"E5",x"B0",x"B6",  -- $E740
     x"A9",x"00",x"4C",x"1F",x"E5",x"FF",x"FF",x"4C",x"12",x"C1",x"38",x"E9",x"30",x"C9",x"0A",x"60",  -- $E750
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $E760
+    x"48",x"AD",x"FD",x"AF",x"C9",x"DB",x"D0",x"04",x"68",x"6C",x"FE",x"AF",x"68",x"40",x"FF",x"FF",  -- $E760
     x"AA",x"F0",x"CE",x"48",x"20",x"35",x"E4",x"20",x"D6",x"EA",x"0D",x"0A",x"54",x"52",x"41",x"43",  -- $E770
     x"4B",x"20",x"00",x"68",x"20",x"F5",x"EA",x"BA",x"86",x"FC",x"20",x"CD",x"E4",x"E8",x"8E",x"5E",  -- $E780
     x"26",x"20",x"41",x"E6",x"A9",x"00",x"85",x"F9",x"20",x"15",x"E7",x"A5",x"FB",x"48",x"A5",x"FA",  -- $E790
@@ -1545,6 +1545,6 @@ package rom_image_pkg is
     x"55",x"52",x"45",x"3F",x"20",x"00",x"20",x"C4",x"E0",x"20",x"0F",x"F0",x"48",x"20",x"CD",x"EA",  -- $FFC0
     x"68",x"C9",x"59",x"D0",x"22",x"20",x"F2",x"F0",x"86",x"FF",x"A0",x"0D",x"A9",x"23",x"91",x"10",  -- $FFD0
     x"88",x"10",x"FB",x"C8",x"84",x"FE",x"8A",x"38",x"E9",x"32",x"8D",x"4D",x"35",x"A9",x"12",x"20",  -- $FFE0
-    x"35",x"E4",x"A9",x"01",x"20",x"DF",x"FE",x"4C",x"D9",x"FE",x"9D",x"F5",x"A5",x"F4",x"9D",x"F5"  -- $FFF0
+    x"35",x"E4",x"A9",x"01",x"20",x"DF",x"FE",x"4C",x"D9",x"FE",x"9D",x"F5",x"A5",x"F4",x"60",x"E7"  -- $FFF0
   );
 end package;
