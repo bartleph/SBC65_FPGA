@@ -67,7 +67,7 @@ SETNAME: ldx #0
         sec
         sbc #'A'-1
         beq @bad
-        cmp #5
+        cmp #17           ; A-P
         bcs @bad
         sta FDRV
         inx
@@ -95,7 +95,7 @@ SETNAME: ldx #0
         jsr SETMSG
         sec
         rts
-M_DRV:  .byte "THE DRIVE MUST BE A, B, C OR D",0
+M_DRV:  .byte "THE DRIVE MUST BE A TO P",0
 KEEPNAME: ldx #16           ; FNAME, FDRV -> ONAME, TO PUT BACK IF THINGS FAIL
 @l:     lda FNAME,x
         sta ONAME,x

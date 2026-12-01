@@ -41,7 +41,7 @@ MAXFLD  = 20
 
         .bss
 CXSTART: .res 2             ; FIRST TRACK (BCD)
-CXDRV:  .res 2              ; DRIVE (1-4)
+CXDRV:  .res 2              ; DRIVE (1-16)
 CXNT:   .res 2              ; TRACKS IN THE FILE
 CXCUR:  .res 2              ; TRACK IN THE BUFFER ($FF = NONE)
 CXDIRTY: .res 2

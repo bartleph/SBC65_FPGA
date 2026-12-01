@@ -36,7 +36,7 @@ SEEK    = $E435     ; SEEK TO TRACK A (BCD)
 HLOAD   = $E4CD     ; LOAD HEAD
 HUNLD   = $E4DA     ; UNLOAD HEAD
 HOME    = $E3DC     ; STEP TO TRACK 0
-SELECT  = $E743     ; SELECT DRIVE A (1-4)
+SELECT  = $E743     ; SELECT DRIVE A (1-16)
 INITTRK = $E4F6     ; FORMAT CURRENT TRACK
 FINDHDR = $E641     ; FIND TRACK HEADER (+SECTOR DSECT-1)
 NXTSEC  = $E715     ; SKIP NEXT SECTOR: C=1 FOUND ($FB,$FA)
@@ -99,9 +99,8 @@ NS      = $356C
 SI      = $356D
 ERRS    = $356E
 TMP     = $356F
-TRKT    = $3570     ; 5 BYTES, INDEX 1-4
+TRKT    = $3570     ; DI B: THE TRACK TO GO BACK TO ($3571-$3574: SD.S)
 TMP2    = $3575
-NEWDR   = $3576
 TERR    = $3577
 LOWL    = $3578
 LOWH    = $3579
@@ -332,11 +331,11 @@ RANGE:  jsr ATEND           ; [TT[-TT]] -> T1,T2 (DEFAULT 01-39)
         bcc SYN2
         rts
 
-GETDRV: jsr SKIPSP          ; A-D -> 1-4
+GETDRV: jsr SKIPSP          ; A-P -> 1-16
         jsr NEXTC
         cmp #'A'
         bcc SYN2
-        cmp #'E'
+        cmp #'Q'
         bcs SYN2
         sbc #$3F            ; C=0 HERE: A-$40
         rts
@@ -1723,16 +1722,8 @@ COCMD:  jsr GETDRV
         rts
 @go:    lda DPAGE
         sta SAVPG
-        lda #$FF            ; HEAD POSITIONS NOT KNOWN YET
-        ldx #4
-@tk:    sta TRKT,x
-        dex
-        bne @tk
         lda DRIVE
         sta D0
-        tax
-        lda CURTRK
-        sta TRKT,x
         jsr SETTRAP
         lda #<COABRT
         sta RESL
@@ -1809,25 +1800,10 @@ PRDRV:  clc
         adc #$40
         jmp OUTCH
 
-; SELECT DRIVE A (1-4), KEEPING EACH DRIVE'S HEAD POSITION
-SELDRV: pha
-        ldx DRIVE
-        lda CURTRK
-        sta TRKT,x
-        pla
-        sta NEWDR
-        jsr SELECT
-        ldx NEWDR
-        lda TRKT,x
-        cmp #$FF
-        bne @k
-        jsr HOME            ; FIRST USE: FIND TRACK 0
-        ldx NEWDR
-        lda CURTRK
-        sta TRKT,x
-        rts
-@k:     sta CURTRK
-        rts
+; SELECT DRIVE A (1-16). ON THE SD CARD A SEEK COSTS NOTHING, SO EACH
+; DRIVE'S HEAD POSITION ISN'T KEPT: START FROM TRACK 0
+SELDRV: jsr SELECT
+        jmp HOME
 
 ;================================================================
 ; DISK TIMING. THE ROM'S FIXED DELAYS (40 MS AFTER EVERY HEAD LOAD

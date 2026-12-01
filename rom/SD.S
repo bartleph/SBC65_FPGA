@@ -16,7 +16,7 @@
 ;* CARD LAYOUT (no file system - the card is dedicated to the SBC):     *
 ;*   block = 2048 + image*3200 + track*80 + (sector-1)*5 + k            *
 ;*   image = the disk image mounted on the drive (MO command, 0-255;    *
-;*   after power-up A-D are images 0-3).                                *
+;*   after power-up A-P are images 0-15).                               *
 ;*   k=0   info block: $A5, track (BCD), sector, pages, rest zero       *
 ;*   k=1-4 data, two pages per block (an odd last page is padded)       *
 ;*   Sectors 1-15 per track, 1-8 pages each. A sector exists when its   *
@@ -26,8 +26,9 @@
 ;*         #6 no card / card start-up failed, #8 bad track number,      *
 ;*         #A sector not found, #B bad page count.                      *
 ;*                                                                      *
-;* RAM: $35F0-$35F5 mount table (signature $5A,$A5 + image for A-D),   *
-;*   in unused DOS RAM above DOSX's variables (TY uses up to $35ED).    *
+;* RAM: $35F0-$35FF mount table (the image for each drive A-P), in     *
+;*   unused DOS RAM above DOSX's variables (TY uses up to $35ED); its   *
+;*   signature $5A,$A5 and the RAM disk drive at $3571-$3573.           *
 ;*                                                                      *
 ;* ZERO PAGE (all DOS disk scratch bytes, as the floppy code used):     *
 ;*   $F0-$F3 card address / command argument                           *
@@ -63,9 +64,10 @@ IDLE    = $06               ;         CS high, DI 1, CLK 0
 IDLEC   = $07               ;         CS high, DI 1, CLK 1
 
 INFOMAG = $A5
-MSIG    = $35F0             ; 2 bytes: $5A $A5 when MNT is valid
-MNT     = $35F2             ; 4 bytes: image number for drives A-D
-RAMDRV  = $35F6             ; the drive (1-4) that is the RAM disk, 0 none
+NDRV    = 16                ; drives A-P
+MNT     = $35F0             ; 16 bytes: image number for drives A-P
+MSIG    = $3571             ; 2 bytes: $5A $A5 when MNT is valid
+RAMDRV  = $3573             ; the drive (1-16) that is the RAM disk, 0 none
 
 ; ======================================================================
 ; Entry points (reached through the JMPs patched into the DOS)
@@ -86,7 +88,7 @@ SD_HOME:
         stx CURTRK
         rts
 
-; SELDRV: remember the drive (1-4). C=0.
+; SELDRV: remember the drive (1-16). C=0.
 SD_SELDRV:
         sta DRIVE
         clc
@@ -351,7 +353,7 @@ SDDISP: phx
         plx
         jmp CHKSY           ; ON TO SY, THEN DOSX
 
-; MO [d n] - mount disk image n (0-255) on drive d (A-D).
+; MO [d n] - mount disk image n (0-255) on drive d (A-P).
 ;            MO on its own lists the mounts.  e.g.  MO B 12
 ; MO d R    - make drive d the RAM disk (FPGA only)
 MOCMD:  jsr MNTINIT
@@ -361,10 +363,10 @@ MOCMD:  jsr MNTINIT
         jsr UCASE
         sec
         sbc #'A'
-        cmp #4
+        cmp #NDRV
         bcc @drv
         jmp @syn
-@drv:   pha                 ; drive 0-3
+@drv:   pha                 ; drive 0-15
         inc CMDPOS
         jsr MOSKIP
 .if FPGA48
@@ -440,7 +442,10 @@ MOCMD:  jsr MNTINIT
 @sp:    lda #' '
         jsr OUTCH
         inx
-        cpx #4
+        cpx #NDRV/2         ; TWO LINES OF EIGHT
+        bne @nl
+        jsr CRLF
+@nl:    cpx #NDRV
         bne @l
         rts
 @syn2:  pla
@@ -854,7 +859,7 @@ SDLBA:
         lda DRIVE
         sec
         sbc #1
-        and #$03
+        and #NDRV-1
         tax
         lda MNT,x           ; image number
         sta SPT
@@ -932,7 +937,7 @@ SDLBA:
         inc ARG+1
 @r:     rts
 
-; MNTINIT: after power-up (no signature) drives A-D = images 0-3
+; MNTINIT: after power-up (no signature) drives A-P = images 0-15
 MNTINIT:
         lda MSIG
         cmp #$5A
@@ -944,16 +949,12 @@ MNTINIT:
         sta MSIG
         lda #$A5
         sta MSIG+1
-        lda #0
-        sta MNT
-        lda #1
-        sta MNT+1
-        lda #2
-        sta MNT+2
-        lda #3
-        sta MNT+3
-        lda #0
-        sta RAMDRV
+        ldx #NDRV-1
+@i:     txa
+        sta MNT,x
+        dex
+        bpl @i
+        stz RAMDRV
 @r:     rts
 
 ; SDADDR: SDSC cards take a byte address (block * 512)

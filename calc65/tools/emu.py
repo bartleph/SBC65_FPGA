@@ -19,7 +19,7 @@ class Calc:
         # caller: JSR $4000 then loop
         s.mem[0x300:0x306]=[0x20,0x00,0x40,0x4C,0x03,0x03]
         s.cpu=MPU(memory=s.mem); s.cpu.pc=0x300; s.cpu.sp=0xF0
-        s.fd={d:{} for d in (1,2,3,4)}; s.mem[0x265C]=1; s.errvec=None; s.exited=False
+        s.fd={d:{} for d in range(1,17)}; s.mem[0x265C]=1; s.errvec=None; s.exited=False
         s.raw=s.lab['RAWKEY']
     def rts(s):
         c=s.cpu; lo=s.mem[0x100+((c.sp+1)&255)]; hi=s.mem[0x100+((c.sp+2)&255)]; c.sp=(c.sp+2)&255; c.pc=((hi<<8)|lo)+1

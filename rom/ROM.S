@@ -5463,12 +5463,12 @@ WRSEC:
 ; DIDRV - "DI B" / "DI B:": LIST THE DIRECTORY OF ANOTHER DRIVE, THEN GO
 ; BACK TO THE DRIVE (AND TRACK) WE WERE ON, ALSO AFTER AN ERROR. DOSX'S
 ; DI COMES HERE WITH ITS ARGUMENT IN A AND Y = ITS POSITION; ANYTHING
-; THAT ISN'T A-D FOLLOWED BY ":" OR THE END GOES ON TO THE OLD DI TT.
-DIDRV:  and #$DF                          ; a-d AS A-D
+; THAT ISN'T A-P FOLLOWED BY ":" OR THE END GOES ON TO THE OLD DI TT.
+DIDRV:  and #$DF                          ; a-p AS A-P
         sec
-        sbc #'@'                          ; A-D -> 1-4
+        sbc #'@'                          ; A-P -> 1-16
         beq DIOLDJ
-        cmp #5
+        cmp #NDRV+1
         bcs DIOLDJ
         tax
         iny
@@ -5480,7 +5480,7 @@ DIDRV:  and #$DF                          ; a-d AS A-D
 @d:     lda DRIVE                         ; REMEMBER WHERE WE ARE
         sta DOSX::D0
         lda CURTRK
-        sta DOSX::TRKT                    ; (TRKT+0 IS NOT USED BY CO)
+        sta DOSX::TRKT
         stx DRIVE                         ; THE SD DRIVER'S SELECT IS JUST THIS
         jsr DOSX::SETTRAP                 ; A DOS ERROR COMES BACK TO DIERR
         lda #<DIERR
@@ -5677,7 +5677,7 @@ L_E741:
         clc                               ; $E741  18
         rts                               ; $E742  60
 
-; SELDRV - select drive A (1-4)
+; SELDRV - select drive A (1-16)
 SELDRV:
         jmp SD_SELDRV                     ; $E743  (SD) was STA DRIVE
 .if FPGA48
@@ -6032,11 +6032,11 @@ CMD_SA:
         jsr WRSEC                         ; $E99E  20 5A E5
         jmp HUNLD                         ; $E9A1  4C DA E4
 
-; SE A-D - select a drive
+; SE A-P - select a drive
 CMD_SE:
         jsr GETCH                         ; $E9A4  20 45 EA
         sbc #$3F                          ; $E9A7  E9 3F
-        cmp #$05                          ; $E9A9  C9 05
+        cmp #NDRV+1                   ; $E9A9  C9 05 (was 5: A-D)
         bcs L_E9BC                        ; $E9AB  B0 0F
         sta DTMP                          ; $E9AD  85 FD
         jsr SELDRV                        ; $E9AF  20 43 E7

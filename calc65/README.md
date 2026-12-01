@@ -90,7 +90,7 @@ If a formula has a typing mistake, it says `ERROR IN FORMULA` and lets you corre
 | `/G` | **Global**: `L` = screen lines (12–60), `A` = recalculate after each entry, `M` = only when you press `!` |
 | `/S` | **Save** the sheet to disk by name, for example `BUDGET` (it uses the DOS `MS` command) |
 | `/L` | **Load** a sheet by name (it checks that the file is a CALC65 sheet first) |
-| `/N` | **Names**: the directory of a drive. Press A–D, or RETURN for the default drive. The drive you pick becomes the default. |
+| `/N` | **Names**: the directory of a drive. Press A–P, or RETURN for the default drive. The drive you pick becomes the default. |
 | `/Z` | **Zap**: clear the whole sheet |
 | `/Q` | **Quit** to the DOS |
 

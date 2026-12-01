@@ -489,7 +489,7 @@ BCDBIN: pha                 ; BCD A -> BINARY
         bra @l
 @r:     rts
 
-; SELECT DRIVE A (1-4 = A-D) WITH THE DOS "SE" COMMAND, IF IT ISN'T
+; SELECT DRIVE A (1-16 = A-P) WITH THE DOS "SE" COMMAND, IF IT ISN'T
 ; ALREADY (A DOS ERROR GOES TO DSKERR)
 SETDRV: cmp DRIVE
         beq @r

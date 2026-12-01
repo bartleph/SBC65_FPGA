@@ -247,7 +247,7 @@ DRAIN:  lda #2
         rts
 
 M_DIR:  jsr PRS
-        .byte "Directory of which drive?  A B C D  (RETURN = the default) ",0
+        .byte "Directory of which drive?  A-P  (RETURN = the default) ",0
         jsr GETKEY
         jsr UPPER
         cmp #CR
@@ -257,7 +257,7 @@ M_DIR:  jsr PRS
 @l:     sec
         sbc #'A'-1
         beq @x
-        cmp #5
+        cmp #17           ; A-P
         bcs @x
         sta DEFDRV          ; (IT BECOMES THE DRIVE FOR NAMES WITHOUT ONE)
 @s:     jsr SETDRV
@@ -332,7 +332,7 @@ SETNAME: ldx #0
         sec
         sbc #'A'-1
         beq @bad
-        cmp #5
+        cmp #17           ; A-P
         bcs @bad
         sta FDRV
         inx
@@ -354,7 +354,7 @@ SETNAME: ldx #0
 @bad:   lda #<M_DRV
         ldy #>M_DRV
         jmp DONE
-M_DRV:  .byte "THE DRIVE MUST BE A, B, C OR D",0
+M_DRV:  .byte "THE DRIVE MUST BE A TO P",0
 
 ; A NAME THAT MUST BE THERE: C=0 OK, ELSE BACK TO THE MENU
 NEEDNAME:

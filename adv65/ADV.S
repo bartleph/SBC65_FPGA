@@ -23,7 +23,7 @@ INBUF   = $E1
 CMDPOS  = $2CE5
 CMDLEN  = $2CED
 CMDBUF  = $2E1E
-DRIVE   = $265C             ; THE DOS'S CURRENT DRIVE (1-4 = A-D)
+DRIVE   = $265C             ; THE DOS'S CURRENT DRIVE (1-16 = A-P)
 
 TRKBUF  = $7000             ; ONE TRACK (2K)
 DIRB    = TRKBUF            ; THE DIRECTORY IS READ THERE TOO
@@ -126,7 +126,7 @@ MAINSP: .res 1
 PBK:    .res 1
 CPOS:   .res 1
 FNAME:  .res 16
-FDRV:   .res 1              ; ITS DRIVE (1-4), RIGHT AFTER FNAME
+FDRV:   .res 1              ; ITS DRIVE (1-16), RIGHT AFTER FNAME
 ODRV:   .res 1              ; THE DRIVE WHEN ADV65 STARTED
 FTRK0:  .res 1
 FTRKN:  .res 1

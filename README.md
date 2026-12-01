@@ -125,16 +125,17 @@ OSI mode uses no extra memory blocks.
 
 ## SD card "disks"
 
-The DOS's floppy routines go to `rom/SD.S`, which drives the SD card through VIA port B. The card holds up to 256 disk images (slots 0-255). After power-up drives A-D are slots 0-3; `MO` mounts any slot on any drive:
+The DOS's floppy routines go to `rom/SD.S`, which drives the SD card through VIA port B. The card holds up to 256 disk images (slots 0-255). There are 16 drives, A-P (the original OS-65D had four). After power-up drives A-P are slots 0-15; `MO` mounts any slot on any drive:
 
 ```
-MO          list the mounts      A=000 B=001 C=002 D=003
+MO          list the mounts      A=000 B=001 C=002 D=003 E=004 F=005 G=006 H=007
+                                 I=008 J=009 K=010 L=011 M=012 N=013 O=014 P=015
 MO B 12     drive B = slot 12
 ```
 
-The mount table is at `$35F0-$35F5` in unused DOS RAM.
+The mount table is at `$35F0-$35FF` in unused DOS RAM (its signature and the RAM disk's drive at `$3571-$3573`).
 
-All DOS commands work as before (`DI`, `BA`, `AS`, `LO`, `PU`, `SA`, `CA`, `IN`, `EX`, `SE A-D`, DOSX's `CO`/`VE`/`RN` …). `IN` formats a track on the card.
+All DOS commands work as before (`DI`, `BA`, `AS`, `LO`, `PU`, `SA`, `CA`, `IN`, `EX`, `SE A-P`, DOSX's `CO`/`VE`/`RN` …). `IN` formats a track on the card.
 
 **Errors:** #1 read failed, #2 write failed, #6 no card, #A no such sector.
 
@@ -193,7 +194,7 @@ MO D 3      drive D = SD-card image 3 again (the RAM disk keeps its files)
 MO          A=000 B=001 C=002 D=RAM
 ```
 
-Any drive (A-D) can be the RAM disk, but only one at a time. After `MO D R` every DOS command works on it as on any drive: `DI`, `SE D`, `MS`/`ML`/`MR`, `LO`/`PU`, `SA`/`CA`, `RN`, `DE`, `VE`, and `CO` with a range of tracks (`CO A D 12-31` copies drive A's directory and files on tracks 13-31).
+Any drive (A-P) can be the RAM disk, but only one at a time. After `MO D R` every DOS command works on it as on any drive: `DI`, `SE D`, `MS`/`ML`/`MR`, `LO`/`PU`, `SA`/`CA`, `RN`, `DE`, `VE`, and `CO` with a range of tracks (`CO A D 12-31` copies drive A's directory and files on tracks 13-31).
 
 - It holds tracks 1-31, 2K (8 pages) each. That is a 5¼-inch floppy track, so a track from an 8-inch disk with more than 8 pages will not fit (ERR #2). Track 12 is the directory, as on every disk.
 - A new RAM disk has a file called `RAMDISK END` on tracks 32-39, so that `DI` doesn't show them as free. Writing to track 0 or 32-39 gives ERR #2.

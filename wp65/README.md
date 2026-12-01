@@ -68,7 +68,7 @@ Messages and questions also appear on the top line. ESC cancels any question.
 | `^KQ` | quit without saving (it asks first if the text has changed) |
 | `^KT` | set the file type: Document, Assembler or BASIC |
 | `^KP` | print: V views it on the screen, P sends it to the console |
-| `^KF` | the directory of a drive: press A–D, or RETURN for the default drive. The drive you pick becomes the default. |
+| `^KF` | the directory of a drive: press A–P, or RETURN for the default drive. The drive you pick becomes the default. |
 | `^KZ` | the number of screen lines |
 | `^J` | help |
 
