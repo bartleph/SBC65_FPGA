@@ -85,6 +85,9 @@ set_location_assignment PIN_135 -to sd_mosi
 set_location_assignment PIN_137 -to sd_miso
 set_location_assignment PIN_141 -to sd_clk
 set_location_assignment PIN_143 -to sd_cd
+# DS3231 clock module (I2C)
+set_location_assignment PIN_136 -to i2c_scl
+set_location_assignment PIN_138 -to i2c_sda
 
 # Pull-ups so an unconnected serial line / keyboard reads idle-high
 # (there is no reset pin: press F10 on the PS/2 keyboard to reset)
@@ -93,3 +96,5 @@ set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ps2_clk
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to ps2_data
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to sd_miso
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to sd_cd
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to i2c_scl
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to i2c_sda

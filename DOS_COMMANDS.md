@@ -84,6 +84,15 @@ While it loads:
 
 `CO`, `TY` and `VE` use `$7000`–`$77FF` as a sector buffer.
 
+## Clock
+
+| Command | What it does |
+|---|---|
+| `TI` | Show the date and time from the DS3231 clock module, as `30/11/2026 23:17:05` |
+| `TI DD/MM/YY HH:MM[:SS]` | Set the date and time (24-hour; a four-digit year is fine) |
+
+`NO CLOCK` means the module didn't answer. See the README for the wiring and for reading the clock from programs.
+
 ## Memory
 
 | Command | What it does |

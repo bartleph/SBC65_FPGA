@@ -5396,54 +5396,63 @@ L_E4E8:
 ; INITTRK - format the current track (write the track header)
 INITTRK:
         jmp SD_INITTRK                    ; $E4F6  (SD) was LDA #$02
-        .byte $EA,$EA                     ; $E4F9  (SD) was BIT PIAA
-        bne L_E501                        ; $E4FB  D0 04
-        lda #$03                          ; $E4FD  A9 03
-        bne L_E50A                        ; $E4FF  D0 09
-L_E501:
-        lda #$20                          ; $E501  A9 20
-        bit PIAA                          ; $E503  2C 00 C0
-        bne L_E50D                        ; $E506  D0 05
-        lda #$04                          ; $E508  A9 04
-L_E50A:
-        jmp ERROR                         ; $E50A  4C C8 E7
-L_E50D:
-        jsr HLDIDX                        ; $E50D  20 A1 E4
-        lda #$FC                          ; $E510  A9 FC
-        and PIAB                          ; $E512  2D 02 C0
-        sta PIAB                          ; $E515  8D 02 C0
-        ldx #$0A                          ; $E518  A2 0A
-        jsr L_E3F3                        ; $E51A  20 F3 E3
-        ldx #$43                          ; $E51D  A2 43
-        jsr DWRBYT                        ; $E51F  20 3B E5
-        ldx #$57                          ; $E522  A2 57
-        jsr DWRBYT                        ; $E524  20 3B E5
-        ldx CURTRK                        ; $E527  AE 5D 26
-        jsr DWRBYT                        ; $E52A  20 3B E5
-        ldx #$58                          ; $E52D  A2 58
-        jsr DWRBYT                        ; $E52F  20 3B E5
-L_E532:
-        lda PIAA                          ; $E532  AD 00 C0
-        bmi L_E532                        ; $E535  30 FB
-        lda #$83                          ; $E537  A9 83
-        bne L_E4DC                        ; $E539  D0 A1
-
-; DWRBYT - write X to the disk ACIA
-DWRBYT:
-        lda DACIAS                        ; $E53B  AD 10 C0
-        lsr a                             ; $E53E  4A
-        lsr a                             ; $E53F  4A
-        bcc DWRBYT                        ; $E540  90 F9
-        stx DACIAD                        ; $E542  8E 11 C0
-        rts                               ; $E545  60
-
-; DRDBYT - read a byte from the disk ACIA
-DRDBYT:
-        lda DACIAS                        ; $E546  AD 10 C0
-        lsr a                             ; $E549  4A
-        bcc DRDBYT                        ; $E54A  90 FA
-        lda DACIAD                        ; $E54C  AD 11 C0
-L_E54F:
+.if FPGA48
+; ----------------------------------------------------------------------
+; THE CLOCK: A DS3231 ON I2C, BIT-BANGED THROUGH $C0B0 (FPGA ONLY):
+;   WRITE BIT 0 = SCL, BIT 1 = SDA: 1 LETS THE LINE GO (PULLED UP),
+;   0 PULLS IT LOW.  READ: THE TWO LINES.
+; RTCGET (JSR $E4F9) READS THE TIME INTO RTCB ($2E3E-$2E44, BCD):
+;   SECONDS, MINUTES, HOURS, DAY OF THE WEEK, DATE, MONTH, YEAR.
+;   C=1 IF THERE IS NO CLOCK.
+; RTCSET (JSR $E4FC) SETS THE CLOCK FROM RTCB.  C=1 IF NO CLOCK.
+; THE CODE IS SPREAD OVER THE SPACE OF THE OLD FLOPPY ROUTINES, WHICH
+; ARE NOT USED WITH THE SD CARD.
+; ----------------------------------------------------------------------
+I2CR    = $C0B0
+RTCB    = CMDBUF+$20            ; (AFTER A SHORT COMMAND LINE)
+RTMP    = CMDBUF+$1F
+        jmp RTCGET              ; $E4F9
+        jmp RTCSET              ; $E4FC
+I2STA:  lda #3                  ; START: SDA FALLS WHILE SCL IS HIGH
+        sta I2CR
+        lda #1
+        sta I2CR
+        lda #0
+        sta I2CR
+        rts
+I2STO:  lda #0                  ; STOP: SDA RISES WHILE SCL IS HIGH
+        sta I2CR
+        lda #1
+        sta I2CR
+        lda #3
+        sta I2CR
+        rts
+; SEND A.  C=1 IF THERE WAS NO ACK
+I2WR:   sta RTMP
+        ldx #8
+@l:     lda #0
+        asl RTMP
+        rol a                   ; THE BIT -> SDA (BIT 1)
+        asl a
+        sta I2CR                ; SCL LOW, SDA SET
+        ora #1
+        sta I2CR                ; SCL HIGH (SCL GOES LOW AS THE NEXT
+        dex                     ;  BIT IS SET)
+        bne @l
+        lda #2                  ; THE ACK BIT
+        sta I2CR
+        lda #3
+        sta I2CR
+        lda I2CR
+        and #2
+        tax
+        lda #2
+        sta I2CR
+        cpx #1                  ; C=1 IF SDA STAYED HIGH (NO ACK)
+        rts
+.endif
+        .res $E54F - *, $FF
+L_E54F: rts                       ; $E54F (WAS THE END OF DRDBYT)
         rts                               ; $E54F  60
         lda DMEML                         ; $E550  AD 60 26
         sta MEMLO                         ; $E553  85 FE
@@ -5499,6 +5508,73 @@ DIRST:  lda DOSX::D0                      ; BACK TO THE OLD DRIVE AND TRACK
         sta DPAGE
         rts
 DIOLDJ: jmp $F112                         ; THE ORIGINAL DI TT
+.if FPGA48
+; TICHK - "TI" IS THE CLOCK, ANY OTHER COMMAND GOES ON TO DOSX
+TICHK:  ldy #0
+        lda (INBUF),y
+        jsr UCASE
+        cmp #'T'
+        bne @d
+        iny
+        lda (INBUF),y
+        jsr UCASE
+        cmp #'I'
+        beq TI
+@d:     jmp $D000
+; THE NEXT NUMBER ON THE LINE -> A (BCD, ITS LAST TWO DIGITS).  C=1 IF
+; THE LINE ENDS FIRST
+TINUM:  iny
+        lda (INBUF),y
+        cmp #$0D
+        beq @no
+        cpy #$1E                ; (NOT INTO RTCB)
+        bcs @no
+        jsr TIDIG
+        bcs TINUM
+        sta RTMP
+@l:     iny
+        lda (INBUF),y
+        jsr TIDIG
+        bcs @e
+        asl RTMP
+        asl RTMP
+        asl RTMP
+        asl RTMP
+        ora RTMP
+        sta RTMP
+        bra @l
+@e:     dey
+        lda RTMP
+        clc
+        rts
+@no:    dey
+        sec
+        rts
+; READ A BYTE -> A.  C=0: ACK IT (MORE TO COME), C=1: THE LAST
+I2RD:   php
+        ldx #8
+@l:     lda #3
+        sta I2CR                ; SCL HIGH
+        lda I2CR
+        lsr a
+        lsr a                   ; SDA -> C
+        rol RTMP
+        lda #2
+        sta I2CR                ; SCL LOW
+        dex
+        bne @l
+        plp
+        lda #2
+        bcs @n
+        lda #0                  ; ACK: PULL SDA LOW
+@n:     sta I2CR
+        ora #1
+        sta I2CR
+        lda #2                  ; SCL LOW, SDA LET GO
+        sta I2CR
+        lda RTMP
+        rts
+.endif
         .res $E641 - *, $FF
 DRDIDX  = $E628     ; (OLD FLOPPY ROUTINES THAT WERE HERE, STILL NAMED BY THE
 L_E63E  = $E63E     ;  UNUSED FLOPPY CODE BELOW; NOT CALLED WITH THE SD CARD)
@@ -5506,152 +5582,102 @@ L_E63E  = $E63E     ;  UNUSED FLOPPY CODE BELOW; NOT CALLED WITH THE SD CARD)
 ; FINDHDR - find the track header, then skip to the end of sector DSECT-1
 FINDHDR:
         jmp SD_FINDHDR                    ; $E641  (SD) was JSR IDXRST
-L_E644:
-        jsr DRDIDX                        ; $E644  20 28 E6
-L_E647:
-        cmp #$43                          ; $E647  C9 43
-        bne L_E644                        ; $E649  D0 F9
-        jsr DRDIDX                        ; $E64B  20 28 E6
-        cmp #$57                          ; $E64E  C9 57
-        bne L_E647                        ; $E650  D0 F5
-        jsr DRDBYT                        ; $E652  20 46 E5
-        cmp CURTRK                        ; $E655  CD 5D 26
-        beq L_E65E                        ; $E658  F0 04
-        lda #$05                          ; $E65A  A9 05
-        bne L_E63E                        ; $E65C  D0 E0
-L_E65E:
-        jsr DRDBYT                        ; $E65E  20 46 E5
-        dec DSECT                         ; $E661  CE 5E 26
-        beq L_E67A                        ; $E664  F0 14
-        lda #$00                          ; $E666  A9 00
-        sta SECCNT                        ; $E668  85 F9
-L_E66A:
-        jsr NXTSEC                        ; $E66A  20 15 E7
-        bcc L_E67E                        ; $E66D  90 0F
-        lda DSECT                         ; $E66F  AD 5E 26
-        cmp SECCNT                        ; $E672  C5 F9
-        bne L_E66A                        ; $E674  D0 F4
-        cmp SECNO                         ; $E676  C5 FB
-        bne L_E67E                        ; $E678  D0 04
-L_E67A:
-        inc DSECT                         ; $E67A  EE 5E 26
-        rts                               ; $E67D  60
-L_E67E:
-        lda #$0A                          ; $E67E  A9 0A
-        bne L_E63E                        ; $E680  D0 BC
-
-; RDCMP - read (A=0) or compare (A<>0) sector DSECT at (MEMLO). C=1 ok
-RDCMP:
-        pha                               ; $E682  48
-        jsr FINDHDR                       ; $E683  20 41 E6
-L_E686:
-        jsr DRDIDX                        ; $E686  20 28 E6
-        cmp #$76                          ; $E689  C9 76
-        bne L_E686                        ; $E68B  D0 F9
-        jsr DRDBYT                        ; $E68D  20 46 E5
-        cmp DSECT                         ; $E690  CD 5E 26
-        beq L_E698                        ; $E693  F0 03
-        pla                               ; $E695  68
-L_E696:
-        clc                               ; $E696  18
-        rts                               ; $E697  60
-L_E698:
-        jsr DRDBYT                        ; $E698  20 46 E5
-        tax                               ; $E69B  AA
-        sta DPAGE                         ; $E69C  8D 5F 26
-        ldy #$00                          ; $E69F  A0 00
-        pla                               ; $E6A1  68
-        beq L_E6C0                        ; $E6A2  F0 1C
-L_E6A4:
-        lda DACIAS                        ; $E6A4  AD 10 C0
-        lsr a                             ; $E6A7  4A
-        bcc L_E6A4                        ; $E6A8  90 FA
-        lda DACIAD                        ; $E6AA  AD 11 C0
-        bit DACIAS                        ; $E6AD  2C 10 C0
-        bvs L_E696                        ; $E6B0  70 E4
-        cmp (MEMLO),y                     ; $E6B2  D1 FE
-        bne L_E696                        ; $E6B4  D0 E0
-        iny                               ; $E6B6  C8
-        bne L_E6A4                        ; $E6B7  D0 EB
-        inc MEMHI                         ; $E6B9  E6 FF
-        dex                               ; $E6BB  CA
-        bne L_E6A4                        ; $E6BC  D0 E6
-        sec                               ; $E6BE  38
-        rts                               ; $E6BF  60
-L_E6C0:
-        lda DACIAS                        ; $E6C0  AD 10 C0
-        lsr a                             ; $E6C3  4A
-        bcc L_E6C0                        ; $E6C4  90 FA
-        lda DACIAD                        ; $E6C6  AD 11 C0
-        bit DACIAS                        ; $E6C9  2C 10 C0
-        bvs L_E696                        ; $E6CC  70 C8
-        sta (MEMLO),y                     ; $E6CE  91 FE
-        iny                               ; $E6D0  C8
-        bne L_E6C0                        ; $E6D1  D0 ED
-        inc MEMHI                         ; $E6D3  E6 FF
-        dex                               ; $E6D5  CA
-        bne L_E6C0                        ; $E6D6  D0 E8
-        sec                               ; $E6D8  38
-        rts                               ; $E6D9  60
-        lda DMEML                         ; $E6DA  AD 60 26
-        sta MEMLO                         ; $E6DD  85 FE
-        lda DMEMH                         ; $E6DF  AD 61 26
-        sta MEMHI                         ; $E6E2  85 FF
+.if FPGA48
+; TI                         SHOWS THE DATE AND TIME
+; TI DD/MM/YY HH:MM[:SS]     SETS THEM (YEAR 2000-2099; YYYY IS FINE TOO)
+TI:     jsr TINUM               ; ANY NUMBERS?
+        bcs TISHOW
+        sta RTCB+4              ; DATE
+        ldx #5                  ; THEN MONTH, YEAR, HOURS, MINUTES
+@g:     phx
+        jsr TINUM
+        plx
+        bcs TIBAD
+        sta RTCB,x
+        lda TINXT,x
+        tax
+        bne @g
+        jsr TINUM               ; SECONDS (0 IF NOT GIVEN)
+        bcc @s
+        lda #0
+@s:     sta RTCB
+        lda #1
+        sta RTCB+3              ; (DAY OF THE WEEK: NOT USED)
+        jsr RTCSET
+        bcs TINOJ
+TISHOW: jsr RTCGET
+        bcs TINOJ
+        ldx #4                  ; DD/MM/20YY HH:MM:SS
+@p:     lda RTCB,x
+        and TIMASK,x
+        jsr PRHEX
+        lda TISEP,x
+        beq @e
+        jsr OUTCH
+        cpx #5                  ; (THE CENTURY BEFORE THE YEAR)
+        bne @n
+        lda #$20
+        jsr PRHEX
+@n:     lda TINXT,x
+        tax
+        bra @p
+@e:     jmp CRLF
+TIBAD:  jsr PRINT
+        .byte "TI DD/MM/YY HH:MM",$0D,$0A,0
+        rts
+TINOJ:  jmp TINO
+;             SEC  MIN  HOUR DOW  DATE MON  YEAR
+TIMASK: .byte $7F, $7F, $3F, $07, $3F, $1F, $FF
+TISEP:  .byte 0,   ':', ':', 0,   '/', '/', ' '
+TINXT:  .byte 0,   0,   1,   0,   5,   6,   2
+.endif
+        .res $E6E4 - *, $FF
 
 ; RDSEC - read sector DSECT to (MEMLO) with retries, ERR #1 on failure
 RDSEC:
         jmp SD_RDSEC                      ; $E6E4  (SD) was LDA #$03 / STA RDTRY
-        .byte $EA                         ; $E6E7
-L_E6E8:
-        lda #$07                          ; $E6E8  A9 07
-        sta RDTRY2                        ; $E6EA  85 F8
-L_E6EC:
-        lda #$00                          ; $E6EC  A9 00
-        jsr RDCMP                         ; $E6EE  20 82 E6
-        bcc L_E6F7                        ; $E6F1  90 04
-        rts                               ; $E6F3  60
-L_E6F4:
-        dec MEMHI                         ; $E6F4  C6 FF
-        inx                               ; $E6F6  E8
-L_E6F7:
-        cpx DPAGE                         ; $E6F7  EC 5F 26
-        bne L_E6F4                        ; $E6FA  D0 F8
-        dec RDTRY2                        ; $E6FC  C6 F8
-        bne L_E6EC                        ; $E6FE  D0 EC
-        jsr STEPIN                        ; $E700  20 FC E3
-        jsr DELAY                         ; $E703  20 F1 E3
-        jsr STEPOUT                       ; $E706  20 03 E4
-        jsr DELAY                         ; $E709  20 F1 E3
-        dec RDTRY                         ; $E70C  C6 F7
-        bpl L_E6E8                        ; $E70E  10 D8
-        lda #$01                          ; $E710  A9 01
-        jmp ERROR                         ; $E712  4C C8 E7
+.if FPGA48
+
+RTCGET: jsr RTCADR
+        bcs RTCX
+        jsr I2STA
+        lda #$D1
+        jsr I2WR
+        bcs RTCX
+        ldy #0
+@r:     cpy #6                  ; (C=1 FOR THE LAST BYTE)
+        jsr I2RD
+        sta RTCB,y
+        iny
+        cpy #7
+        bne @r
+        clc
+RTCX:   php
+        jsr I2STO
+        plp
+        rts
+.endif
+        .res $E715 - *, $FF
 
 ; NXTSEC - skip the next sector: C=1 found (SECNO, SECPGS), C=0 index hole
 NXTSEC:
         jmp SD_NXTSEC                     ; $E715  (SD) was LDA PIAA
-        bpl L_E741                        ; $E718  10 27
-        lda DACIAS                        ; $E71A  AD 10 C0
-        lsr a                             ; $E71D  4A
-        bcc NXTSEC                        ; $E71E  90 F5
-        lda DACIAD                        ; $E720  AD 11 C0
-        cmp #$76                          ; $E723  C9 76
-        bne NXTSEC                        ; $E725  D0 EE
-        jsr DRDBYT                        ; $E727  20 46 E5
-        sta SECNO                         ; $E72A  85 FB
-        jsr DRDBYT                        ; $E72C  20 46 E5
-        sta SECPGS                        ; $E72F  85 FA
-        inc SECCNT                        ; $E731  E6 F9
-        tay                               ; $E733  A8
-        ldx #$00                          ; $E734  A2 00
-L_E736:
-        jsr DRDBYT                        ; $E736  20 46 E5
-        dex                               ; $E739  CA
-        bne L_E736                        ; $E73A  D0 FA
-        dey                               ; $E73C  88
-        bne L_E736                        ; $E73D  D0 F7
-        sec                               ; $E73F  38
-        rts                               ; $E740  60
+.if FPGA48
+RTCSET: jsr RTCADR
+        bcs RTCX
+        ldy #0
+@w:     lda RTCB,y
+        jsr I2WR
+        iny
+        cpy #7
+        bne @w
+        clc
+        bra RTCX
+TINO:   jsr PRINT
+        .byte "NO CLOCK",$0D,$0A,0
+        rts
+.endif
+        .res $E741 - *, $FF
 L_E741:
         clc                               ; $E741  18
         rts                               ; $E742  60
@@ -5659,30 +5685,25 @@ L_E741:
 ; SELDRV - select drive A (1-4)
 SELDRV:
         jmp SD_SELDRV                     ; $E743  (SD) was STA DRIVE
-        asl a                             ; $E746  0A
-        tax                               ; $E747  AA
-        and #$02                          ; $E748  29 02
-        tay                               ; $E74A  A8
-        lda L_E766,x                      ; $E74B  BD 66 E7
-        sta PIAA                          ; $E74E  8D 00 C0
-        lda $E767,x                       ; $E751  BD 67 E7
-        sta PIAB                          ; $E754  8D 02 C0
+.if FPGA48
+; START, THE CLOCK'S ADDRESS (WRITE) AND REGISTER 0.  C=1: NO CLOCK
+RTCADR: jsr I2STA
+        lda #$D0
+        jsr I2WR
+        bcs RTCX
+        lda #0
+        jmp I2WR
+.endif
+        .res $E757 - *, $FF
 RDYCHK:
         jmp SD_RDYCHK                     ; $E757  (SD) was LDA PIAA
-        lsr a                             ; $E75A  4A
-        php                               ; $E75B  08
-        cpy #$00                          ; $E75C  C0 00
-        bne L_E766                        ; $E75E  D0 06
-        plp                               ; $E760  28
-        lsr a                             ; $E761  4A
-        lsr a                             ; $E762  4A
-        lsr a                             ; $E763  4A
-        lsr a                             ; $E764  4A
-        rts                               ; $E765  60
-L_E766:
-        plp                               ; $E766  28
-        rts                               ; $E767  60
-        .byte $40,$FF,$00,$FF,$40,$DF,$00,$DF; $E768
+.if FPGA48
+TIDIG:  sec                     ; A DIGIT? C=0, A = 0-9
+        sbc #'0'
+        cmp #10
+        rts
+.endif
+        .res $E770 - *, $FF
 
 ; SECMAP - list the sectors of a track (DI tt)
 SECMAP:

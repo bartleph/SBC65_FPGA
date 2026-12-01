@@ -19,6 +19,7 @@ The blog about the project, CALC65, DB65 and WP65: **[blog.bartvoip.co.uk](https
 | `$C080-$C081` | 6850 ACIA console (mirrored to `$C08F`) |
 | `$C090-$C09F` | minimal VIA: ORB/IRB (`$C090`), DDRB (`$C092`) only. Port B: PB0 SD CLK, PB1 SD DI, PB2 SD CS (outputs), PB6 SD CD, PB7 SD DO (inputs). Other registers read `$FF`. |
 | `$C0A0` | bank latch (reads back too): bit 0 = 1 Forth ROM at `$A000`, bit 1 = 1 [OSI mode](#osi-mode), bit 2 = OSI keyboard polarity |
+| `$C0B0` | I2C for the [clock](#real-time-clock): write bit 0 = SCL, bit 1 = SDA (1 lets the line go, 0 pulls it low); read the two lines (mirrored to `$C0BF`) |
 | `$C100-$CFFF` | ROM (on-chip): SD card driver + `MO` command (`rom/SD.S`), `DA` disassembler (`rom/DIS.S`) |
 | `$D000-$DFFF` | ROM 4K (on-chip): DOSX extension commands (in [OSI mode](#osi-mode): screen RAM `$D000-$D7FF`, keyboard `$DF00`) |
 | `$E000-$FFFF` | ROM 8K (on-chip): OS-65D DOS |
@@ -163,6 +164,24 @@ hfe2sd -l \\.\PhysicalDriveN             (list the slots)
 
 `-a` and `-l` also work on an image file. They only touch a card that hfe2sd labelled ("SBC65 SD CARD" in block 0), so a wrong disk number is refused. Cards made before this version have no label: make them once more without `-a`. If Windows offers to format or initialise the card, click Cancel (initialising would overwrite the label).
 
+## Real-time clock
+
+A DS3231 battery-backed clock module (such as the ZS-042 board) on I2C keeps the date and time while the power is off.
+
+**Wiring:** module SCL to pin 136, SDA to pin 138, VCC to **3.3V** and GND to GND. Use 3.3V, not 5V: the module's pull-up resistors go to its VCC, and the FPGA's pins must not see 5V. The FPGA lets the two lines float, and the module's pull-ups take them high.
+
+**At the DOS prompt** (or `!TI` in BASIC):
+
+    A*TI
+    30/11/2026 23:17:05
+    A*TI 30/11/26 23:17
+
+`TI` shows the date and time. `TI DD/MM/YY HH:MM` sets them (24-hour; `:SS` and a four-digit year are fine too). `NO CLOCK` means the module didn't answer; check the wiring.
+
+**From programs:** `JSR $E4F9` reads the clock into `$2E3E`-`$2E44`: seconds, minutes, hours, day of the week (not used), date, month and year (`00`-`99`), all in BCD. It returns C=1 if there's no clock. `JSR $E4FC` sets the clock from the same seven bytes. The bytes are in the DOS command buffer, so copy them before the next DOS command. The routines use A, X and Y.
+
+**How it works:** the I2C lines are bit-banged through the register at `$C0B0` (see the memory map). The code is in the ROM, in the space of the old floppy-disk routines that the SD card replaced (`rom/ROM.S`, after `INITTRK`, `WRSEC`, `FINDHDR`, `RDSEC`, `NXTSEC`, `SELDRV` and `RDYCHK`). `sim/tb_clock.vhd` simulates the whole computer with a DS3231 model, setting and reading the clock through `TI`.
+
 ## DOS commands
 
 The full list of ROM DOS commands, with what each one does, is in [DOS_COMMANDS.md](DOS_COMMANDS.md).
@@ -230,6 +249,7 @@ All set in `sbc65.qsf`.
 | SRAM D7..D0 | 42 44 49 51 53 55 59 66 |
 | SRAM /CE, CE2, /OE, /WE | 68, 70, 72, 74 |
 | SD module CS, DI, DO, CLK, CD | 132, 135, 137, 141, 143 (module 5V/GND to 5V) |
+| DS3231 clock SCL, SDA | 136, 138 (module VCC to **3.3V**, GND to GND) |
 
 ## Files
 
