@@ -1314,7 +1314,7 @@ ASKN2:  jsr EDIT
         sec
         sbc #'A'-1
         beq @bad
-        cmp #5
+        cmp #17           ; A-P
         bcs @bad
         sta NDRV
         ldy #2
@@ -1342,7 +1342,7 @@ ASKN2:  jsr EDIT
 @no:    sec
         rts
 @bad:   jsr MSG
-        .byte "THE DRIVE MUST BE A, B, C OR D",0
+        .byte "THE DRIVE MUST BE A TO P",0
         sec
         rts
         .bss
@@ -1350,7 +1350,7 @@ NBUF:   .res 16
 NDRV:   .res 1
         .code
 
-; SELECT DRIVE A (1-4 = A-D) WITH THE DOS "SE" COMMAND, IF IT ISN'T
+; SELECT DRIVE A (1-16 = A-P) WITH THE DOS "SE" COMMAND, IF IT ISN'T
 ; ALREADY.  C=1 IF THE DOS GAVE AN ERROR
 SETDRV: cmp DRIVE
         beq @ok
@@ -1375,7 +1375,7 @@ SECMD:  .byte "SE ",0
 ;     NAMES WITHOUT ONE)
 ;---------------------------------------------------------------------
 C_NAMES: jsr PROMPT
-        .byte "Directory of which drive? A B C D (RETURN = this one) ",0
+        .byte "Directory of which drive? A-P (RETURN = this one) ",0
         jsr GETKEY
         cmp #$0D
         bne @l
@@ -1385,7 +1385,7 @@ C_NAMES: jsr PROMPT
         sec
         sbc #'A'-1
         beq @x
-        cmp #5
+        cmp #17           ; A-P
         bcs @x
         sta DEFDRV          ; (IT BECOMES THE DRIVE FOR NAMES WITHOUT ONE)
 @s:     jsr SETDRV

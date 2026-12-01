@@ -38,7 +38,7 @@ class DB:
         for i,x in enumerate(b): s.mem[org+i]=x
         s.mem[0x400:0x406]=[0x20,org&255,org>>8,0x4C,0x03,0x04]
         s.cpu=MPU(memory=s.mem); s.cpu.pc=0x400; s.cpu.sp=0xF0
-        s.disks={d:Disk() for d in (1,2,3,4)}; s.mem[0x265C]=1; s.errvec=None; s.exited=False; s.dos=[]
+        s.disks={d:Disk() for d in range(1,17)}; s.mem[0x265C]=1; s.errvec=None; s.exited=False; s.dos=[]
         s.raw=s.lab['RAWKEY']
         s.reads=0; s.writes=0
     def rts(s):
@@ -92,7 +92,7 @@ class DB:
                 s.rts(); return True
             if w[0]=='SE':
                 d=ord(w[1][0])-64
-                if not 1<=d<=4: return s.err(6) or True
+                if not 1<=d<=16: return s.err(6) or True
                 s.mem[0x265C]=d; s.rts(); return True
             if w[0]=='DI':
                 s.out('\nDIRECTORY\n')

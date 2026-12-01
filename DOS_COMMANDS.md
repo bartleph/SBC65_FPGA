@@ -52,7 +52,7 @@ While it loads:
 | Command | What it does |
 |---|---|
 | `DI` | Directory sorted by track, then the free tracks |
-| `DI B` / `DI B:` | The same for drive B (or A, C, D), then back to the drive you were on |
+| `DI B` / `DI B:` | The same for drive B (or any drive A-P), then back to the drive you were on |
 | `DI tt` | Sector map of track `tt` |
 | `RN old new` | Rename a file |
 | `DE name` | Delete a file (asks `SURE?`) |
@@ -63,7 +63,7 @@ While it loads:
 
 | Command | What it does |
 |---|---|
-| `SE A` … `SE D` | Select the drive |
+| `SE A` … `SE P` | Select the drive (16 drives, A-P) |
 | `MO` | List which SD-card disk images are mounted |
 | `MO d n` | Mount disk image `n` (0–255) on drive `d`, e.g. `MO B 12` |
 | `MO d R` | Make drive `d` the RAM disk, the SRAM's spare 64K (FPGA only; see the README). It is set up empty the first time and keeps its files until the power goes off. `MO d n` puts the SD-card image back |

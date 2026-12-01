@@ -109,7 +109,7 @@ GETDRV: lda DEFDRV
         sec
         sbc #'A'-1
         beq BADDRV
-        cmp #5
+        cmp #17           ; A-P
         bcs BADDRV
         sta FDRV
         iny
@@ -118,15 +118,15 @@ GETDRV: lda DEFDRV
 BADDRV: lda #<M_DRV
         ldy #>M_DRV
         jmp ERRMSG
-M_DRV:  .byte "THE DRIVE MUST BE A, B, C OR D",0
-; A DRIVE LETTER (WITH OR WITHOUT ":") -> A (1-4).  C=1 IF THERE IS NONE
+M_DRV:  .byte "THE DRIVE MUST BE A TO P",0
+; A DRIVE LETTER (WITH OR WITHOUT ":") -> A (1-16).  C=1 IF THERE IS NONE
 GETDLET: jsr PEEK
         beq @no
         jsr UPPER
         sec
         sbc #'A'-1
         beq BADDRV
-        cmp #5
+        cmp #17           ; A-P
         bcs BADDRV
         pha
         iny

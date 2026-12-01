@@ -62,7 +62,7 @@ The file is made with the DOS `MS` command, so `DI` lists it and `DE` deletes it
 
 ## Other keys
 
-`D` lists a drive's directory: press A–D, or RETURN for the default drive. The drive you pick becomes the default for names without a drive. `Q` returns to the DOS, back on the drive it started on.
+`D` lists a drive's directory: press A–P, or RETURN for the default drive. The drive you pick becomes the default for names without a drive. `Q` returns to the DOS, back on the drive it started on.
 
 ## The exact-copy file on the PC
 

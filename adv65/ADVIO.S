@@ -268,7 +268,7 @@ DIRSEC: pha                 ; READ DIRECTORY SECTOR A+1 TO DIRB+A*256
 DIRCA:  .byte "CA ",0
 DIRTS:  .byte "=12,",0
 
-; SELECT DRIVE A (1-4 = A-D) WITH THE DOS "SE" COMMAND, IF IT ISN'T ALREADY
+; SELECT DRIVE A (1-16 = A-P) WITH THE DOS "SE" COMMAND, IF IT ISN'T ALREADY
 SETDRV: cmp DRIVE
         beq @r
         pha
@@ -319,7 +319,7 @@ SETNAME: ldx #0
         sec
         sbc #'A'-1
         beq @bad
-        cmp #5
+        cmp #17           ; A-P
         bcs @bad
         sta FDRV
         inx
@@ -343,7 +343,7 @@ SETNAME: ldx #0
 @ok:    clc
         rts
 @bad:   jsr PRS
-        .byte "THE DRIVE MUST BE A, B, C OR D",CR,0
+        .byte "THE DRIVE MUST BE A TO P",CR,0
         sec
         rts
 

@@ -22,7 +22,7 @@ INBUF   = $E1
 CMDPOS  = $2CE5
 CMDLEN  = $2CED
 CMDBUF  = $2E1E
-DRIVE   = $265C             ; THE DOS'S CURRENT DRIVE (1-4 = A-D)
+DRIVE   = $265C             ; THE DOS'S CURRENT DRIVE (1-16 = A-P)
 KWTAB   = $0284             ; BASIC'S KEYWORDS (WHEN BASIC HAS BEEN RUN)
 
 TRKBUF  = $7600             ; ONE TRACK (2K)
@@ -65,7 +65,7 @@ NLINES: .res 1
 ROWS:   .res 1              ; TEXT ROWS (NLINES-1)
 CPOS:   .res 1
 FNAME:  .res 16
-FDRV:   .res 1              ; ITS DRIVE (1-4), RIGHT AFTER FNAME
+FDRV:   .res 1              ; ITS DRIVE (1-16), RIGHT AFTER FNAME
 ODRV:   .res 1              ; THE DRIVE WHEN WP65 STARTED
 DEFDRV: .res 1              ; THE DRIVE FOR NAMES WITHOUT ONE (^KF)
 FTRK0:  .res 1
@@ -1892,7 +1892,7 @@ K_TYPE: jsr ASKKEY
         jsr FULLSCR
 @x:     jmp MAIN
 K_FILES: jsr ASKKEY         ; THE DOS DIRECTORY OF A DRIVE
-        .byte "Directory of which drive?  A B C D  (RETURN = this one)",0
+        .byte "Directory of which drive?  A-P  (RETURN = this one)",0
         cmp #$0D
         bne @l
         lda DEFDRV
@@ -1900,7 +1900,7 @@ K_FILES: jsr ASKKEY         ; THE DOS DIRECTORY OF A DRIVE
 @l:     sec
         sbc #'A'-1
         beq @x
-        cmp #5
+        cmp #17           ; A-P
         bcs @x
         sta DEFDRV          ; (IT BECOMES THE DRIVE FOR NAMES WITHOUT ONE)
 @s:     jsr SETDRV

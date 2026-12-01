@@ -18,7 +18,7 @@ ACIAS   = $C080             ; FPGA CONSOLE ACIA
 ACIAD   = $C081
 
 ; ---- ROM DOS ENTRY POINTS (SBC65_FPGA ROM) ----
-DRIVE   = $265C             ; THE DOS'S CURRENT DRIVE (1-4 = A-D)
+DRIVE   = $265C             ; THE DOS'S CURRENT DRIVE (1-16 = A-P)
 DOCMD   = $E801             ; RUN THE COMMAND LINE AT (INBUF)
 SETERR  = $E7FA             ; ERROR VECTOR = A (LO), Y (HI)
 SEEK    = $E435
@@ -82,7 +82,7 @@ ELEN:   .res 1
 EDX:    .res 1              ; SCREEN COLUMN WHERE THE EDIT STARTS
 DBUF:   .res 82             ; ONE CELL AS SHOWN
 FNAME:  .res 16             ; LAST FILE NAME
-FDRV:   .res 1              ; ITS DRIVE (1-4 = A-D)
+FDRV:   .res 1              ; ITS DRIVE (1-16 = A-P)
 ODRV:   .res 1              ; THE DOS'S DRIVE WHEN CALC65 STARTED
 DEFDRV: .res 1              ; THE DRIVE FOR NAMES WITHOUT ONE (/N)
 MSGON:  .res 1

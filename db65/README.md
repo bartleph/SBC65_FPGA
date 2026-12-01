@@ -68,7 +68,7 @@ Commands can be cut to their first four letters: `DISP` for `DISPLAY`, `REPL` fo
 | `SORT ON field TO name [DESCENDING]` | Writes a sorted copy of the file in use to a new file. |
 | `? value, value` | Prints values. You can use it as a calculator. |
 | `DIR [B:]` | The directory of the default drive, or of the drive given (the DOS `DI`). |
-| `SET DEFAULT TO B` | The drive for file names without one (A–D). |
+| `SET DEFAULT TO B` | The drive for file names without one (A–P). |
 | `SET LINES n` | Screen lines (12–60). |
 | `HELP` | A summary of the commands. |
 | `QUIT` | Back to the DOS. |

@@ -16,7 +16,7 @@
 ACIAS   = $C080             ; FPGA CONSOLE ACIA
 ACIAD   = $C081
 
-DRIVE   = $265C             ; ROM DOS: THE CURRENT DRIVE (1-4 = A-D)
+DRIVE   = $265C             ; ROM DOS: THE CURRENT DRIVE (1-16 = A-P)
 DOCMD   = $E801             ; ROM DOS: RUN THE COMMAND LINE AT (INBUF)
 SETERR  = $E7FA             ; DOS ERROR VECTOR = A (LO), Y (HI)
 INBUF   = $E1
@@ -61,7 +61,7 @@ LLEN:   .res 1
 OLDLINE: .res LBMAX+2
 CPOS:   .res 1
 FNAME:  .res 16
-FDRV:   .res 1              ; ITS DRIVE (1-4), RIGHT AFTER FNAME
+FDRV:   .res 1              ; ITS DRIVE (1-16), RIGHT AFTER FNAME
 ODRV:   .res 1              ; THE DRIVE WHEN DB65 STARTED
 DEFDRV: .res 1              ; THE DRIVE FOR NAMES WITHOUT ONE (SET DEFAULT)
 EMSG:   .res 2
