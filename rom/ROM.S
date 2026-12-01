@@ -4577,9 +4577,8 @@ W_COLDINIT:
         .res $100, $FF                    ; $C000-$C0FF I/O (disk PIA/ACIA, not used now)
         .include "SD.S"                   ; $C100 SD card driver
 .scope DIS
-        .include "DIS.S"                  ; DA disassembler (after the SD driver)
+        .include "DIS.S"                  ; the disassembler's tables (for BUG65)
 .endscope
-DADISP  = DIS::DADISP
 
 ; ----------------------------------------------------------------------
 ; HLGET - CHARACTER INPUT FOR HL (DOSX HLREC). PASSES EVERYTHING BACK
@@ -4689,10 +4688,7 @@ MNEND:
 .scope DOSX
         .include "DOSX.S"
 .endscope
-; DOSX helpers used by DIS.S (it comes earlier in the ROM)
-DX_GETW   = DOSX::GETW
-DX_ATEND  = DOSX::ATEND
-DX_KEYCHK = DOSX::KEYCHK
+; DOSX helpers used by code earlier in the ROM
 DX_SERIN  = DOSX::SERIN
 DX_SERHB  = DOSX::SERHB
 DX_KEYGET = DOSX::KEYGET
@@ -5453,7 +5449,6 @@ I2WR:   sta RTMP
 .endif
         .res $E54F - *, $FF
 L_E54F: rts                       ; $E54F (WAS THE END OF DRDBYT)
-        rts                               ; $E54F  60
         lda DMEML                         ; $E550  AD 60 26
         sta MEMLO                         ; $E553  85 FE
         lda DMEMH                         ; $E555  AD 61 26

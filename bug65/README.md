@@ -86,4 +86,4 @@ When you type a line, Backspace rubs out and ESC cancels. Numbers are in hex, an
 ./build.sh
 ```
 
-This assembles the ROM to get its listing, makes `ROMSYM.INC` (the addresses of the disassembler's tables in the ROM), assembles `BUG.S` with ca65/ld65, and writes `BUG65.HEX`. `tools/bemu.py` runs BUG65 in a py65 emulator, with the real ROM and a VT100 screen; `tools/prog.s` and `tools/prog2.s` are the small test programs used with it.
+This assembles the ROM to get its listing, makes `ROMSYM.INC` (the addresses of the disassembler's tables in the ROM; the mnemonic names are in `BUG.S` itself), assembles `BUG.S` with ca65/ld65, and writes `BUG65.HEX`. `tools/bemu.py` runs BUG65 in a py65 emulator, with the real ROM and a VT100 screen; `tools/prog.s` and `tools/prog2.s` are the small test programs used with it.

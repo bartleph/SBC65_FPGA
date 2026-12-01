@@ -1,6 +1,6 @@
 # ROMSYM.INC: THE ROM DISASSEMBLER'S TABLES, FROM THE ROM'S LISTING
 import re,sys
-want=['LENT','TPLOFF','TPL','NAMES','MNET','MODET']
+want=['LENT','TPLOFF','TPL','MNET','MODET']
 out={}
 for l in open(sys.argv[1]):
     m=re.match(r'^([0-9A-F]{6})\s+\d\s+(?:[0-9A-F]{2} )*\s*([A-Z_]+):',l)
