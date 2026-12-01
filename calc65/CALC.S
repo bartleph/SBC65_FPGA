@@ -134,6 +134,7 @@ START:  tsx
         stz CROW
         stz LCOL
         stz TROW
+        stz MSGON           ; NO MESSAGE YET (THE BSS ISN'T CLEARED)
         jsr CHKSHEET        ; A SHEET STILL IN MEMORY?
         bcc @kept
         jsr NEWSHEET
