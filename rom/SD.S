@@ -65,6 +65,7 @@ IDLEC   = $07               ;         CS high, DI 1, CLK 1
 INFOMAG = $A5
 MSIG    = $35F0             ; 2 bytes: $5A $A5 when MNT is valid
 MNT     = $35F2             ; 4 bytes: image number for drives A-D
+RAMDRV  = $35F6             ; the drive (1-4) that is the RAM disk, 0 none
 
 ; ======================================================================
 ; Entry points (reached through the JMPs patched into the DOS)
@@ -325,7 +326,7 @@ SD_RDTRK:
         jmp SDERR
 
 ; SDDISP: commands the ROM table doesn't know arrive here (BADCMD).
-; MO is handled here, DA in DIS.S; anything else carries on to CHKSY (SY, then DOSX)
+; MO is handled here; anything else carries on to CHKSY (SY, then DOSX)
 ; with X and Y as they were.
 SDDISP: phx
         phy
@@ -348,10 +349,11 @@ SDDISP: phx
         jmp SKIPAR          ; its RTS enters MOCMD
 @no:    ply
         plx
-        jmp DADISP          ; DA (DIS.S), ELSE ON TO CHKSY
+        jmp CHKSY           ; ON TO SY, THEN DOSX
 
 ; MO [d n] - mount disk image n (0-255) on drive d (A-D).
 ;            MO on its own lists the mounts.  e.g.  MO B 12
+; MO d R    - make drive d the RAM disk (FPGA only)
 MOCMD:  jsr MNTINIT
         jsr MOSKIP
         cmp #$0D
@@ -360,10 +362,24 @@ MOCMD:  jsr MNTINIT
         sec
         sbc #'A'
         cmp #4
-        bcs @syn
-        pha                 ; drive 0-3
+        bcc @drv
+        jmp @syn
+@drv:   pha                 ; drive 0-3
         inc CMDPOS
         jsr MOSKIP
+.if FPGA48
+        jsr UCASE           ; R: THE RAM DISK
+        cmp #'R'
+        bne @img
+        pla
+        pha
+        inc a
+        sta RAMDRV
+        jsr RAMFMT
+        pla
+        bra @list
+@img:
+.endif
         lda #0
         sta T1              ; value
         ldx #0              ; digit count
@@ -395,6 +411,12 @@ MOCMD:  jsr MNTINIT
         tax
         lda T1
         sta MNT,x
+.if FPGA48
+        inx                 ; (NO LONGER THE RAM DISK)
+        cpx RAMDRV
+        bne @list
+        stz RAMDRV
+.endif
 @list:  jsr CRLF
         ldx #0
 @l:     txa
@@ -403,9 +425,19 @@ MOCMD:  jsr MNTINIT
         jsr OUTCH
         lda #'='
         jsr OUTCH
+.if FPGA48
+        txa
+        inc a
+        cmp RAMDRV
+        bne @num
+        jsr PRINT
+        .byte "RAM",0
+        bra @sp
+@num:
+.endif
         lda MNT,x
         jsr PRDEC3
-        lda #' '
+@sp:    lda #' '
         jsr OUTCH
         inx
         cpx #4
@@ -447,6 +479,256 @@ PRDEC3: ldy #'0'-1
         pla
         ora #'0'
         jmp OUTCH
+
+.if FPGA48
+; ======================================================================
+; THE RAM DISK: THE UPPER 64K OF THE SRAM, THROUGH THE FPGA'S PORT
+; ($C0C0/$C0C1 ADDRESS, $C0C2 DATA, MOVING ON BY ONE EACH TIME).
+;   $0000-$F7FF  TRACKS 1-31, 2K EACH ((TRACK-1) * $800); A TRACK'S
+;                SECTORS FOLLOW ONE ANOTHER, AS ON A FLOPPY
+;   $F800-$F9FF  16 BYTES A TRACK: THE PAGES IN SECTORS 1-15 (0 = NONE)
+;   $FFF0-$FFF3  "RAMD" ONCE IT HAS BEEN SET UP
+; TRACK 0 AND TRACKS 32-39 HAVE NO ROOM: NO SECTORS, AND WRITES FAIL.
+; A NEW RAM DISK HAS THE FILE "RAMDISK END" ON TRACKS 32-39 SO THEY
+; DON'T SHOW AS FREE.
+; IT KEEPS ITS FILES OVER F10 (A RESET), NOT OVER A POWER CUT.
+; ======================================================================
+RDLO    = $C0C0
+RDHI    = $C0C1
+RDDAT   = $C0C2
+
+; Z=1 IF THE CURRENT DRIVE IS THE RAM DISK (KEEPS X AND Y)
+ISRAM:  jsr MNTINIT
+        lda DRIVE
+        cmp RAMDRV
+        rts
+
+; T1 = THE TRACK IN BINARY.  C=1 IF THE RAM DISK HAS NO ROOM FOR IT
+RAMTRK: lda CURTRK
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta T1
+        asl a
+        asl a
+        adc T1
+        asl a               ; TENS * 10 (C=0)
+        sta T1
+        lda CURTRK
+        and #$0F
+        adc T1
+        sta T1
+        beq @no
+        cmp #32
+        rts                 ; (C=1 IF 32 OR MORE)
+@no:    sec
+        rts
+
+; THE PORT AT THE INFO BYTE OF SECTOR A ON TRACK T1: $F800 + T1*16 + A
+RAMINF: sta T2
+        lda T1
+        asl a
+        asl a
+        asl a
+        asl a
+        ora T2
+        sta RDLO
+        lda T1
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora #$F8
+        sta RDHI
+        rts
+
+; T2 = THE PAGES BEFORE SECTOR A (SECTORS 1 TO A-1) ON TRACK T1
+RAMOFF: sta T3
+        lda #1
+        jsr RAMINF
+        stz T2
+        ldx T3
+@l:     dex
+        beq @r
+        lda RDDAT
+        clc
+        adc T2
+        sta T2
+        bra @l
+@r:     rts
+
+; THE PORT AT PART X (1-4, TWO PAGES EACH) OF SECTOR A ON TRACK T1
+RAMDAT: phx
+        jsr RAMOFF
+        pla
+        dec a
+        asl a
+        clc
+        adc T2
+        sta T3              ; PAGES INTO THE TRACK
+        lda T1
+        dec a
+        asl a
+        asl a
+        asl a               ; (TRACK-1) * 8 PAGES
+        adc T3
+        sta RDHI
+        stz RDLO
+        rts
+
+; SDRDX FOR THE RAM DISK.  A = 0: THE INFO (ARG = $A5, TRACK, SECTOR,
+; PAGES, OR ARG = 0 IF THERE IS NO SUCH SECTOR); 1 OR 2: THAT MANY PAGES
+; TO (MEMLO),Y.  ARG+2/ARG+3 = THE SECTOR AND PART (FROM SDLBA).  C=0
+RAMRD:  sta SPT
+        jsr RAMTRK
+        bcs @none
+        lda SPT
+        bne @data
+        lda ARG+2
+        jsr RAMINF
+        lda RDDAT
+        beq @none
+        sta ARG+3
+        lda CURTRK
+        sta ARG+1
+        lda #INFOMAG
+        sta ARG
+        clc
+        rts
+@none:  stz ARG
+        clc
+        rts
+@data:  lda ARG+2
+        ldx ARG+3
+        jsr RAMDAT
+@pg:    ldx #0
+@b:     lda RDDAT
+        jsr PUTM
+        dex
+        bne @b
+        dec SPT
+        bne @pg
+        clc
+        rts
+
+; SDWRX FOR THE RAM DISK.  A = 0: CLEAR AN INFO BLOCK; 1 OR 2: PAGES
+; FROM (MEMLO),Y; 3: THE INFO FOR DSECT (DPAGE PAGES; IF ITS SIZE
+; CHANGED, THE SECTORS AFTER IT GO).  C=1 IF IT CAN'T (NO ROOM ON THE TRACK)
+RAMWR:  sta SPT
+        jsr RAMTRK
+        bcs @r
+        lda SPT
+        cmp #3
+        beq @info
+        cmp #0
+        bne @data
+        lda ARG+3           ; ZEROS: ONLY AN INFO BLOCK MATTERS
+        bne @ok
+        lda ARG+2
+        jsr RAMINF
+        stz RDDAT
+@ok:    clc
+@r:     rts
+@info:  lda DSECT           ; DOES IT FIT AFTER THE SECTORS BEFORE IT?
+        jsr RAMOFF
+        lda T2
+        clc
+        adc DPAGE
+        cmp #9
+        bcs @r
+        lda DSECT
+        jsr RAMINF
+        lda RDDAT           ; THE SAME SIZE AS BEFORE: THE OTHERS STAY
+        cmp DPAGE
+        beq @ok
+        lda DSECT
+        jsr RAMINF
+        lda DPAGE
+        sta RDDAT
+        ldx DSECT
+@z:     cpx #15
+        bcs @ok
+        stz RDDAT
+        inx
+        bra @z
+@data:  lda ARG+2
+        ldx ARG+3
+        jsr RAMDAT
+@pg:    ldx #0
+@b:     lda (MEMLO),y
+        sta RDDAT
+        iny
+        bne @n
+        inc MEMHI
+@n:     dex
+        bne @b
+        dec SPT
+        bne @pg
+        clc
+        rts
+
+; SET THE RAM DISK UP IF IT ISN'T: NO SECTORS, THEN AN EMPTY DIRECTORY
+; ON TRACK 12 (SECTORS 1 AND 2, A PAGE EACH, ALL ENTRIES "#")
+RAMFMT: lda #$F0            ; "RAMD" AT $FFF0?
+        sta RDLO
+        lda #$FF
+        sta RDHI
+        ldx #0
+@m:     lda RDDAT
+        cmp RAMMAG,x
+        bne @fmt
+        inx
+        cpx #4
+        bne @m
+        rts
+@fmt:   stz RDLO            ; CLEAR THE INFO BYTES, $F800-$F9FF
+        lda #$F8
+        sta RDHI
+        ldx #0
+@c:     stz RDDAT
+        stz RDDAT
+        dex
+        bne @c
+        lda #12             ; TRACK 12: SECTORS 1 AND 2 OF A PAGE
+        sta T1
+        lda #1
+        jsr RAMINF
+        lda #1
+        sta RDDAT
+        sta RDDAT
+        stz RDLO            ; ITS DATA AT $5800: AN ENTRY THAT HOLDS TRACKS
+        lda #$58            ; 32-39 (THERE IS NO ROOM FOR THEM), THEN 31
+        sta RDHI            ; EMPTY ENTRIES
+        ldx #0
+@n:     lda RAMMAG,x
+        sta RDDAT
+        inx
+        cpx #16
+        bne @n
+        ldy #31
+@e:     ldx #14
+        lda #'#'
+@h:     sta RDDAT
+        dex
+        bne @h
+        stz RDDAT
+        stz RDDAT
+        dey
+        bne @e
+        lda #$F0            ; AND THE MARK
+        sta RDLO
+        lda #$FF
+        sta RDHI
+        ldx #0
+@w:     lda RAMMAG,x
+        sta RDDAT
+        inx
+        cpx #4
+        bne @w
+        rts
+RAMMAG: .byte "RAMDISK END   ",$32,$39   ; ("RAMD" IS ALSO THE MARK)
+.endif
 
 ; ======================================================================
 ; Helpers
@@ -490,6 +772,13 @@ NEEDCARD:
 
 ; SDREADY: C=0 if the card is started (start it now if not)
 SDREADY:
+.if FPGA48
+        jsr ISRAM           ; THE RAM DISK IS ALWAYS READY
+        bne @sd
+        clc
+        rts
+@sd:
+.endif
         lda VDDRB
         and #F_INIT
         bne @ok
@@ -533,7 +822,20 @@ RDINFO: cmp #1              ; sectors 1-15 only
 ; SDLBA: ARG+1..ARG+3 = block number (24 bit) for sector A, part X
 ; (0 info, 1-4 data) of the current track and drive, ARG = 0:
 ;   2048 + image*3200 + track*80 + (A-1)*5 + X
-SDLBA:  pha                 ; sector
+SDLBA:
+.if FPGA48
+        pha
+        jsr ISRAM
+        bne @sd
+        pla
+        sta ARG+2           ; THE RAM DISK: JUST KEEP THE SECTOR AND PART
+        stx ARG+3
+        lda #$FF            ; (AND ARG = $FF TELLS SDRDX/SDWRX)
+        sta ARG
+        rts
+@sd:    pla
+.endif
+        pha                 ; sector
         txa
         pha                 ; part
         lda #0              ; ARG = 2048 = $00000800
@@ -650,6 +952,8 @@ MNTINIT:
         sta MNT+2
         lda #3
         sta MNT+3
+        lda #0
+        sta RAMDRV
 @r:     rts
 
 ; SDADDR: SDSC cards take a byte address (block * 512)
@@ -676,7 +980,15 @@ SDADDR: lda VDDRB
 ;        A = 0: the first 4 bytes go to ARG
 ;        A = 1 or 2: that many pages go to (MEMLO),Y through PUTM
 ;        C=1 on failure.
-SDRDX:  pha
+SDRDX:
+.if FPGA48
+        ldx ARG             ; THE RAM DISK?  (SDLBA SET ARG = $FF)
+        inx
+        bne @sd
+        jmp RAMRD
+@sd:
+.endif
+        pha
         lda ARG+1
         pha
         lda ARG+2
@@ -707,7 +1019,15 @@ SDRDX:  pha
 
 ; SDWRX: write block ARG. A = 0 zeros, 1 one page + zeros, 2 two pages
 ;        (from (MEMLO),Y), 3 info block (DSECT, DPAGE). C=1 on failure.
-SDWRX:  pha
+SDWRX:
+.if FPGA48
+        ldx ARG
+        inx
+        bne @sd
+        jmp RAMWR
+@sd:
+.endif
+        pha
         lda ARG+1
         pha
         lda ARG+2

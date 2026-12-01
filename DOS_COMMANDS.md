@@ -1,6 +1,6 @@
 # OS-65D ROM DOS commands
 
-The commands in the ROM DOS (`rom/ROM.S`, `rom/DOSX.S`, `rom/SD.S`, `rom/DIS.S`), for this FPGA and the real SBC.
+The commands in the ROM DOS (`rom/ROM.S`, `rom/DOSX.S`, `rom/SD.S`), for this FPGA and the real SBC.
 
 How to read the table:
 
@@ -66,6 +66,7 @@ While it loads:
 | `SE A` … `SE D` | Select the drive |
 | `MO` | List which SD-card disk images are mounted |
 | `MO d n` | Mount disk image `n` (0–255) on drive `d`, e.g. `MO B 12` |
+| `MO d R` | Make drive `d` the RAM disk, the SRAM's spare 64K (FPGA only; see the README). It is set up empty the first time and keeps its files until the power goes off. `MO d n` puts the SD-card image back |
 | `CO s d [tt[-tt]]` | Copy tracks from drive `s` to drive `d`, either all of them or a range |
 | `VE [tt[-tt]]` | Verify: read every sector |
 | `IN tt` | Format one track |
@@ -100,7 +101,6 @@ While it loads:
 | `MD ssss [eeee]` | Hex dump of memory |
 | `MF ssss eeee bb` | Fill memory with byte `bb` |
 | `MM ssss eeee dddd` | Copy a block to `dddd`. Overlapping blocks are handled safely |
-| `DA ssss [eeee]` | Disassemble 65C02 code (see the README) |
 
 ## Input and output
 

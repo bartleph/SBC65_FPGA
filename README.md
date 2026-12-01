@@ -13,14 +13,15 @@ The blog about the project, CALC65, DB65 and WP65: **[blog.bartvoip.co.uk](https
 
 | Address | What |
 |---|---|
-| `$0000-$BFFF` | RAM 48K, AS6C1008 SRAM (A16 held low, 64K spare) |
+| `$0000-$BFFF` | RAM 48K, AS6C1008 SRAM (the lower 64K; the upper 64K is the [RAM disk](#ram-disk)) |
 | `$A000-$BFFF` | Forth ROM 8K (on-chip) in place of that RAM while Forth runs: `FT` switches it in, `BYE` / F10 / power-up switch it out. The RAM underneath is kept. |
 | `$C000-$C01F` | reads `$FF` (old disk PIA/ACIA, not fitted) |
 | `$C080-$C081` | 6850 ACIA console (mirrored to `$C08F`) |
 | `$C090-$C09F` | minimal VIA: ORB/IRB (`$C090`), DDRB (`$C092`) only. Port B: PB0 SD CLK, PB1 SD DI, PB2 SD CS (outputs), PB6 SD CD, PB7 SD DO (inputs). Other registers read `$FF`. |
 | `$C0A0` | bank latch (reads back too): bit 0 = 1 Forth ROM at `$A000`, bit 1 = 1 [OSI mode](#osi-mode), bit 2 = OSI keyboard polarity |
 | `$C0B0` | I2C for the [clock](#real-time-clock): write bit 0 = SCL, bit 1 = SDA (1 lets the line go, 0 pulls it low); read the two lines (mirrored to `$C0BF`) |
-| `$C100-$CFFF` | ROM (on-chip): SD card driver + `MO` command (`rom/SD.S`), `DA` disassembler (`rom/DIS.S`) |
+| `$C0C0-$C0C2` | [RAM disk](#ram-disk) port: `$C0C0`/`$C0C1` address low/high (read and write), `$C0C2` the byte at that address in the SRAM's upper 64K (read or write). Each `$C0C2` access moves the address on by one. |
+| `$C100-$CFFF` | ROM (on-chip): SD card driver, `MO` command and RAM disk (`rom/SD.S`), the disassembler tables BUG65 uses (`rom/DIS.S`) |
 | `$D000-$DFFF` | ROM 4K (on-chip): DOSX extension commands (in [OSI mode](#osi-mode): screen RAM `$D000-$D7FF`, keyboard `$DF00`) |
 | `$E000-$FFFF` | ROM 8K (on-chip): OS-65D DOS |
 
@@ -182,6 +183,25 @@ A DS3231 battery-backed clock module (such as the ZS-042 board) on I2C keeps the
 
 **How it works:** the I2C lines are bit-banged through the register at `$C0B0` (see the memory map). The code is in the ROM, in the space of the old floppy-disk routines that the SD card replaced (`rom/ROM.S`, after `INITTRK`, `WRSEC`, `FINDHDR`, `RDSEC`, `NXTSEC`, `SELDRV` and `RDYCHK`). `sim/tb_clock.vhd` simulates the whole computer with a DS3231 model, setting and reading the clock through `TI`.
 
+## RAM disk
+
+The AS6C1008 SRAM holds 128K, and the computer uses only the lower 64K. The upper 64K is a RAM disk: a fast, silent drive for scratch work, such as assembling or copying files about. (FPGA only: the real SBC's ROM has no RAM disk.)
+
+```
+MO D R      drive D = the RAM disk (set up empty the first time)
+MO D 3      drive D = SD-card image 3 again (the RAM disk keeps its files)
+MO          A=000 B=001 C=002 D=RAM
+```
+
+Any drive (A-D) can be the RAM disk, but only one at a time. After `MO D R` every DOS command works on it as on any drive: `DI`, `SE D`, `MS`/`ML`/`MR`, `LO`/`PU`, `SA`/`CA`, `RN`, `DE`, `VE`, and `CO` with a range of tracks (`CO A D 12-31` copies drive A's directory and files on tracks 13-31).
+
+- It holds tracks 1-31, 2K (8 pages) each. That is a 5¼-inch floppy track, so a track from an 8-inch disk with more than 8 pages will not fit (ERR #2). Track 12 is the directory, as on every disk.
+- A new RAM disk has a file called `RAMDISK END` on tracks 32-39, so that `DI` doesn't show them as free. Writing to track 0 or 32-39 gives ERR #2.
+- It keeps its files over F10 (a reset), but not when the power is off. Save anything you want to keep on an SD-card drive before you switch off (for a machine-code file: `ML NAME`, `SE A`, then `MS` it again).
+- `MO D R` on a RAM disk that is already set up keeps its files. To empty it, `DE` the files.
+
+**How it works:** the FPGA drives SRAM A16 high for a `$C0C2` access, with the address from `$C0C0`/`$C0C1`, which then moves on by one, so a page goes through in 256 `LDA`s or `STA`s (see the memory map). In the RAM disk, track `t` is at `(t-1) * $800`, and its sectors follow one another, as on a floppy. `$F800-$F9FF` holds the page count of each sector (16 bytes a track), and `$FFF0` holds the mark `RAMD`. The code is in `rom/SD.S`: the SD driver's block read and write pass RAM-disk blocks to `RAMRD` and `RAMWR`. To make room in the ROM, the `DA` disassembler command has gone; BUG65's `D` key shows a disassembly instead. `sim/tb_ramdisk.vhd` simulates the whole computer doing `MO D R`, `MS`, `DI`, `ML` and `MD`.
+
 ## DOS commands
 
 The full list of ROM DOS commands, with what each one does, is in [DOS_COMMANDS.md](DOS_COMMANDS.md).
@@ -214,29 +234,7 @@ Moves files between the computer and a PC over the serial console with XMODEM, u
 Writes and plays text adventures in the style of Colossal Cave. The adventure is a script in a WP65 document: rooms, objects, the words the player can use and rules such as `ON UNLOCK grate / IF CARRIED keys / SAY ...`. ADV65 compiles it into a game that can be played straight away and saved to disk. Games understand short sentences (`PUT COIN IN SLOT`, `GET ALL`), and have scores and treasures, dark rooms and lamps, wandering characters, and SAVE/RESTORE. `adv65/CAVE.TXT` is a small sample. Load `adv65/ADV65.HEX` with `HL`, then type `GO 3B00`. See [adv65/README.md](adv65/README.md).
 ## BUG65 debugger
 
-A full-screen 65C02 debugger. It lets you step through a program, step over a `JSR`, run to a breakpoint (up to 8) or to the end of the current subroutine, and change registers and memory. It shows the labels from your last assembly (the AS symbol table) in the disassembly, and you can type labels instead of addresses. It lives at `$A000`-`$AFFF`. Load `bug65/BUG65.HEX` with `HL`, save it with `MS A000 AFFF BUG65`, and run it with `MR BUG65`. It needs the ROM in this version: the IRQ/BRK vector goes to `IRQH`, which passes a `BRK` to BUG65 while it is running. See [bug65/README.md](bug65/README.md).
-
-## DA - 65C02 disassembler
-
-`rom/DIS.S`, in the `$C100` ROM after the SD driver.
-
-```
-DA E000        20 instructions, then any key = 20 more, ESC = stop
-DA E000 E0FF   E000 through E0FF (ESC stops, space pauses, as MD)
-```
-
-Output looks like:
-
-```
-E000  4C A5 F4  JMP  $F4A5
-C200  0F 12 FD  BBR0 $12,$C200
-```
-
-- All 212 W65C02S opcodes (RMB/SMB/BBR/BBS, WAI, STP included); unused opcodes show as `???` and count as one byte.
-- Branch targets are worked out.
-- It reads what it lists, so avoid the I/O page.
-- At the DOS prompt `$A000-$BFFF` is RAM. To list the Forth ROM, switch it in first: `MF C0A0 C0A0 01`, then `DA A000`, then `MF C0A0 C0A0 00`.
-- The tables in `DIS.S` are made by `tools/gentab.py` from `tools/optab.py`.
+A full-screen 65C02 debugger. It lets you step through a program, step over a `JSR`, run to a breakpoint (up to 8) or to the end of the current subroutine, and change registers and memory. It shows the labels from your last assembly (the AS symbol table) in the disassembly, and you can type labels instead of addresses. It lives at `$A000`-`$AFFF`. Load `bug65/BUG65.HEX` with `HL`, save it with `MS A000 AFFF BUG65`, and run it with `MR BUG65`. It needs the ROM in this version: the IRQ/BRK vector goes to `IRQH`, which passes a `BRK` to BUG65 while it is running. BUG65 reads the disassembler's tables from the ROM, so after a new ROM, load the `BUG65.HEX` that goes with it. See [bug65/README.md](bug65/README.md).
 
 ## Pins
 
@@ -268,12 +266,12 @@ All set in `sbc65.qsf`.
 | `rtl/ps2_kbd.vhd` | PS/2 scan codes → ASCII, 8-byte buffer; raw key events for OSI mode |
 | `rtl/font_pkg.vhd` | 6×8 character set (Adafruit-GFX 5×7 font, BSD) |
 | `rtl/rom_image_pkg.vhd` | ROM contents, generated from `rom/ROM_FPGA48.bin` (run bin2vhd on `testrom/testrom.bin` for the test ROM) |
-| `rom/` | `ROM.S` + `DOSX.S` + `SD.S` + `DIS.S`, `rom.cfg`, and the built 32K images: `ROM_FPGA48.bin` (this FPGA, 48K layout) and `EEPROM_8000-FFFF_SD.bin` (the real SBC) |
+| `rom/` | `ROM.S` + `DOSX.S` + `SD.S` + `DIS.S` (the disassembler tables BUG65 uses), `rom.cfg`, and the built 32K images: `ROM_FPGA48.bin` (this FPGA, 48K layout) and `EEPROM_8000-FFFF_SD.bin` (the real SBC) |
 | `rtl/cpu65c02/` | cpu65c02_true_cycle by Jens Gutschmidt (OpenCores, GPL v3). Changes: removed the simulation-only `FOR ALL ... USE ENTITY` lines, and fixed a bug in `reg_pc.vhd` (JMP abs at `$xxFE` fetched its high address byte from the wrong page: no carry). |
 | `testrom/` | test ROM source (ca65) and the built `testrom.bin` |
 | `tools/bin2vhd.c` | converts a ROM `.bin` to `rom_image_pkg.vhd` |
 | `tools/hfe2sd.c` | builds an SD card image from Gotek HFE files |
-| `tools/optab.py`, `tools/gentab.py` | W65C02S opcode map and the generator for the `DIS.S` tables |
+| `tools/optab.py`, `tools/gentab.py` | W65C02S opcode map and the generator for the `DIS.S` tables (its `NAMES` table now lives in `bug65/BUG.S`) |
 | `tools/make_font6_pkg.py` | rebuilds `font_pkg.vhd` from Adafruit `glcdfont.c` |
 | `tools/make_font_pkg.py` | the old 8×8 font (for the 64-column version) |
 | `DOS_COMMANDS.md` | reference list of the ROM DOS commands |

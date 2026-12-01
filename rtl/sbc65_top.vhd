@@ -16,6 +16,10 @@
 --                  write bit 0 = SCL, bit 1 = SDA: 1 lets the line go (the
 --                  module's pull-ups take it high), 0 pulls it low.
 --                  read: bit 0 = SCL, bit 1 = SDA as they are; bits 7-2 = 1
+--     $C0C0-$C0C2  RAM disk port: the upper 64K of the SRAM (A16 = 1).
+--                  $C0C0/$C0C1 = address low/high (read and write);
+--                  $C0C2 = the byte there (read or write); each access
+--                  moves the address on by one.
 --     $C0A0        bank latch (reads back; bits 7-3 read 1; mirrored to $C0AF)
 --                  bit 0 = 1 maps the Forth ROM at $A000
 --                  bit 1 = 1 OSI mode (see below)
@@ -129,7 +133,7 @@ architecture rtl of sbc65_top is
 
   -- selects
   type sel_t is (S_SRAM, S_ACIA, S_BANK, S_VIA, S_ROMA, S_ROMC, S_ROMD, S_ROME,
-                 S_VID, S_KBD, S_I2C, S_NONE);
+                 S_VID, S_KBD, S_I2C, S_RDSK, S_NONE);
   signal fbank : std_logic := '0';          -- 1: Forth ROM at $A000-$BFFF
   signal osi   : std_logic := '0';          -- 1: OSI mode
   signal kbinv : std_logic := '0';          -- OSI keyboard polarity
@@ -159,6 +163,11 @@ architecture rtl of sbc65_top is
   -- I2C (clock module)
   signal i2c_w     : std_logic_vector(1 downto 0) := "11";
   signal scl_s, sda_s : std_logic_vector(1 downto 0) := "11";
+
+  -- RAM disk port (the SRAM's upper 64K)
+  signal rd_ptr    : unsigned(15 downto 0) := (others => '0');
+  signal rd_inc    : std_logic := '0';
+  signal rd_data   : std_logic;             -- this cycle is $C0C2
 
   -- terminal / screen
   signal tap_valid : std_logic;
@@ -280,6 +289,7 @@ begin
          S_VIA  when cpu_a(15 downto 4) = x"C09" else
          S_BANK when cpu_a(15 downto 4) = x"C0A" else
          S_I2C  when cpu_a(15 downto 4) = x"C0B" else
+         S_RDSK when cpu_a(15 downto 4) = x"C0C" else
          S_ROMC when cpu_a(15 downto 12) = "1100" and cpu_a(11 downto 8) /= "0000" else
          S_ROMD when cpu_a(15 downto 12) = "1101" else
          S_ROME when cpu_a(15 downto 13) = "111"  else
@@ -320,13 +330,28 @@ begin
   sram_we_n <= sr_we_n;
   sram_d    <= sr_dout when sr_drive = '1' else (others => 'Z');
 
+  rd_data <= '1' when sel = S_RDSK and cpu_a(1 downto 0) = "10" else '0';
+
   process (clk50)
   begin
     if rising_edge(clk50) then
-      sr_a <= '0' & cpu_a(15 downto 0);
+      if rd_data = '1' then
+        sr_a <= '1' & std_logic_vector(rd_ptr);     -- the RAM disk byte
+      else
+        sr_a <= '0' & cpu_a(15 downto 0);
+      end if;
       if bus_stb = '1' then
         sr_q <= to_x01(sram_d);
-        if sel = S_SRAM and cpu_wr = '1' then
+        if sel = S_RDSK then                        -- RAM disk port
+          if cpu_a(1 downto 0) = "10" then
+            rd_inc <= '1';
+          elsif cpu_wr = '1' and cpu_a(1 downto 0) = "00" then
+            rd_ptr(7 downto 0) <= unsigned(cpu_do);
+          elsif cpu_wr = '1' and cpu_a(1 downto 0) = "01" then
+            rd_ptr(15 downto 8) <= unsigned(cpu_do);
+          end if;
+        end if;
+        if (sel = S_SRAM or rd_data = '1') and cpu_wr = '1' then
           sr_wcyc  <= '1';
           sr_oe_n  <= '1';
           sr_drive <= '1';
@@ -341,6 +366,10 @@ begin
         sr_wcyc  <= '0';
         sr_drive <= '0';
         sr_oe_n  <= '0';
+        if rd_inc = '1' then                        -- (after the access)
+          rd_ptr <= rd_ptr + 1;
+          rd_inc <= '0';
+        end if;
       end if;
     end if;
   end process;
@@ -562,6 +591,13 @@ begin
           when S_SRAM => cpu_di <= sr_q;
           when S_BANK => cpu_di <= "11111" & kbinv & osi & fbank;
           when S_I2C  => cpu_di <= "111111" & sda_s(1) & scl_s(1);
+          when S_RDSK =>
+            case a_l(1 downto 0) is
+              when "00"   => cpu_di <= std_logic_vector(rd_ptr(7 downto 0));
+              when "01"   => cpu_di <= std_logic_vector(rd_ptr(15 downto 8));
+              when "10"   => cpu_di <= sr_q;
+              when others => cpu_di <= x"FF";
+            end case;
           when S_KBD  =>
             if cpu_a(0) = '1' then
               cpu_di <= okb_code;            -- $DF01: diagnostics
