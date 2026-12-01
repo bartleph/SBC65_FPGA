@@ -36,7 +36,11 @@ MNCHK:  ldy #0
         jsr UCASE
         cmp #'N'
         beq MENU
+.if FPGA48
+@d:     jmp TICHK           ; ("TI", THE CLOCK, IS CHECKED THERE)
+.else
 @d:     jmp $D000
+.endif
 
 MENU:   ldx #$28            ; (THE DOS PROMPT'S STACK)
         txs

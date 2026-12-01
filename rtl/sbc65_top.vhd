@@ -12,6 +12,10 @@
 --                  Port B drives the SD card module:
 --                  PB0 CLK, PB1 DI (MOSI), PB2 CS (out)  PB6 CD, PB7 DO (in).
 --                  Other registers read $FF and ignore writes.
+--     $C0B0        I2C for the DS3231 clock (bit-banged; mirrored to $C0BF)
+--                  write bit 0 = SCL, bit 1 = SDA: 1 lets the line go (the
+--                  module's pull-ups take it high), 0 pulls it low.
+--                  read: bit 0 = SCL, bit 1 = SDA as they are; bits 7-2 = 1
 --     $C0A0        bank latch (reads back; bits 7-3 read 1; mirrored to $C0AF)
 --                  bit 0 = 1 maps the Forth ROM at $A000
 --                  bit 1 = 1 OSI mode (see below)
@@ -86,7 +90,10 @@ entity sbc65_top is
     sd_clk    : out   std_logic;     -- PB0
     sd_mosi   : out   std_logic;     -- PB1  (module pin DI)
     sd_miso   : in    std_logic;     -- PB7  (module pin DO)
-    sd_cd     : in    std_logic      -- PB6  (card detect)
+    sd_cd     : in    std_logic;     -- PB6  (card detect)
+    -- DS3231 clock module (I2C, open-drain)
+    i2c_scl   : inout std_logic;
+    i2c_sda   : inout std_logic
   );
 end entity;
 
@@ -122,7 +129,7 @@ architecture rtl of sbc65_top is
 
   -- selects
   type sel_t is (S_SRAM, S_ACIA, S_BANK, S_VIA, S_ROMA, S_ROMC, S_ROMD, S_ROME,
-                 S_VID, S_KBD, S_NONE);
+                 S_VID, S_KBD, S_I2C, S_NONE);
   signal fbank : std_logic := '0';          -- 1: Forth ROM at $A000-$BFFF
   signal osi   : std_logic := '0';          -- 1: OSI mode
   signal kbinv : std_logic := '0';          -- OSI keyboard polarity
@@ -148,6 +155,10 @@ architecture rtl of sbc65_top is
   signal via_pins  : std_logic_vector(7 downto 0);
   signal via_irb   : std_logic_vector(7 downto 0);
   signal miso_s, cd_s : std_logic_vector(1 downto 0) := "11";
+
+  -- I2C (clock module)
+  signal i2c_w     : std_logic_vector(1 downto 0) := "11";
+  signal scl_s, sda_s : std_logic_vector(1 downto 0) := "11";
 
   -- terminal / screen
   signal tap_valid : std_logic;
@@ -268,6 +279,7 @@ begin
          S_ACIA when cpu_a(15 downto 4) = x"C08" else
          S_VIA  when cpu_a(15 downto 4) = x"C09" else
          S_BANK when cpu_a(15 downto 4) = x"C0A" else
+         S_I2C  when cpu_a(15 downto 4) = x"C0B" else
          S_ROMC when cpu_a(15 downto 12) = "1100" and cpu_a(11 downto 8) /= "0000" else
          S_ROMD when cpu_a(15 downto 12) = "1101" else
          S_ROME when cpu_a(15 downto 13) = "111"  else
@@ -346,6 +358,11 @@ begin
   sd_mosi <= via_pins(1);
   sd_cs   <= via_pins(2);
 
+  ---------------------------------------------------------------- I2C
+  -- open-drain: a 0 pulls the line low, a 1 lets it float high
+  i2c_scl <= '0' when i2c_w(0) = '0' else 'Z';
+  i2c_sda <= '0' when i2c_w(1) = '0' else 'Z';
+
   -- IRB: output bits read back ORB, input bits read the pins (6522 rule)
   gen_irb : for i in 0 to 7 generate
     via_irb(i) <= via_orb(i) when via_ddrb(i) = '1' else via_pins(i);
@@ -356,6 +373,11 @@ begin
     if rising_edge(clk50) then
       miso_s <= miso_s(0) & sd_miso;
       cd_s   <= cd_s(0) & sd_cd;
+      scl_s  <= scl_s(0) & to_x01(i2c_scl);
+      sda_s  <= sda_s(0) & to_x01(i2c_sda);
+      if bus_stb = '1' and sel = S_I2C and cpu_wr = '1' then
+        i2c_w <= cpu_do(1 downto 0);
+      end if;
       if bus_stb = '1' and sel = S_BANK and cpu_wr = '1' then
         fbank <= cpu_do(0);
         osi   <= cpu_do(1);
@@ -385,6 +407,7 @@ begin
         kbinv    <= '0';
         via_orb  <= (others => '0');
         via_ddrb <= (others => '0');
+        i2c_w    <= "11";
       end if;
     end if;
   end process;
@@ -538,6 +561,7 @@ begin
         case sel_l is
           when S_SRAM => cpu_di <= sr_q;
           when S_BANK => cpu_di <= "11111" & kbinv & osi & fbank;
+          when S_I2C  => cpu_di <= "111111" & sda_s(1) & scl_s(1);
           when S_KBD  =>
             if cpu_a(0) = '1' then
               cpu_di <= okb_code;            -- $DF01: diagnostics
