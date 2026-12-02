@@ -115,6 +115,8 @@ ZVIS:   .res 2
 ZFLG:   .res 2
 ZCNT:   .res 2
 
+        .import __BSS_RUN__:abs, __BSS_SIZE__:abs
+        .assert __BSS_SIZE__ <= $300, error, "THE VARIABLES MUST FIT IN $7800-$7AFF"
         .code
         jmp START
 WIDTH:  .byte 64            ; $3B03: SCREEN WIDTH FOR THE GAME'S TEXT
@@ -147,7 +149,13 @@ CTRK:   .res 1
 ;=====================================================================
 ; START, THE MENU AND QUIT
 ;=====================================================================
-START:  tsx
+START:  ldx #0              ; CLEAR THE VARIABLES ($7800-$7AFF): A LOADED
+@b:     stz __BSS_RUN__,x   ; PROGRAM FINDS WHATEVER WAS LEFT THERE (THE
+        stz __BSS_RUN__+$100,x ; GAME ITSELF, AT GAME, IS KEPT)
+        stz __BSS_RUN__+$200,x
+        inx
+        bne @b
+        tsx
         stx SAVESP
         cld
         ldx #ZPSIZE-1
