@@ -237,6 +237,10 @@ Writes and plays text adventures in the style of Colossal Cave. The adventure is
 
 A full-screen 65C02 debugger. It lets you step through a program, step over a `JSR`, run to a breakpoint (up to 8) or to the end of the current subroutine, and change registers and memory. It shows the labels from your last assembly (the AS symbol table) in the disassembly, and you can type labels instead of addresses. It lives at `$A000`-`$AFFF`. Load `bug65/BUG65.HEX` with `HL`, save it with `MS A000 AFFF BUG65`, and run it with `MR BUG65`. It needs the ROM in this version: the IRQ/BRK vector goes to `IRQH`, which passes a `BRK` to BUG65 while it is running. BUG65 reads the disassembler's tables from the ROM, so after a new ROM, load the `BUG65.HEX` that goes with it. See [bug65/README.md](bug65/README.md).
 
+## ASM65 editor and assembler
+
+A full-screen editor and 65C02 macro assembler in one program. You edit, press `^K A`, and an error puts the cursor on the line. It has all the W65C02S instructions, macros with arguments, conditional assembly, include files and local `@labels`. The code goes into memory (`^K G` runs it, and BUG65 gets the labels), straight to a disk file that `MR` runs, or to a listing on the screen. It reads and writes the OSI Assembler's source files. Load `asm65/ASM65.HEX` with `HL`, save it with `MS 3B00 85DF ASM65`, and run it with `MR ASM65`. See [asm65/README.md](asm65/README.md).
+
 ## Pins
 
 All set in `sbc65.qsf`.
@@ -282,6 +286,7 @@ All set in `sbc65.qsf`.
 | `adv65/` | ADV65 adventure creator: source, `ADV65.HEX`, the sample `CAVE.TXT`, guide, emulator test tools |
 | `bug65/` | BUG65 debugger: source, `BUG65.HEX`, guide, emulator test tools |
 | `xm65/` | XM65 XMODEM file transfer: source, `XM65.HEX`, guide, emulator test tools |
+| `asm65/` | ASM65 editor and 65C02 macro assembler: source, `ASM65.HEX`, guide, emulator tests (checked against ca65) |
 | `games/invaders/` | Space Invaders for OSI mode: source (ca65 and OSI Assembler), `INVADERS.HEX` |
 | `sim/` | GHDL testbenches and run script |
 
