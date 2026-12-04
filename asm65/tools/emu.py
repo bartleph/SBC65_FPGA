@@ -109,7 +109,7 @@ class DB:
             if s.hook():
                 if s.exited: return
                 continue
-            if c.pc==s.kh and not s.inq and s.mem[s.lab['PBK']]==0 and s.mem[s.lab['KBH']]==s.mem[s.lab['KBT']]:
+            if c.pc==s.raw and not s.inq and s.mem[s.lab['PBK']]==0 and s.mem[s.lab['KBH']]==s.mem[s.lab['KBT']]:
                 idle+=1
                 if idle>3: return
             c.step(); n+=1

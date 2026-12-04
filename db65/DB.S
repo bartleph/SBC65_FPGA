@@ -76,6 +76,10 @@ EOFF:   .res 1
 START:  tsx
         stx SAVESP
         cld
+        stz KBH             ; NO KEYS KEPT YET
+        stz KBT
+        stz DROPN
+        stz PBK
         ldx #ZPSIZE-1
 @z:     lda ZPBASE,x
         sta ZPSAVE,x
