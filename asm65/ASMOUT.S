@@ -642,7 +642,9 @@ LSYMS:  lda LSTOP
         cpx #128
         bne @ch
         lda TP2+1           ; NONE LEFT
-        beq @end
+        bne :+
+        jmp @end
+:
         lda TP2             ; PRINT IT; IT IS THE LAST ONE NOW
         sta TP
         lda TP2+1
@@ -650,6 +652,36 @@ LSYMS:  lda LSTOP
         ldy #S_LEN
         lda (TP),y
         sta SNLEN
+        inc a               ; ITS WIDTH: NAME + SPACE (AT LEAST 12) + $XXXX
+        cmp #12
+        bcs @w
+        lda #12
+@w:     clc
+        adc #5
+        sta TMP3+1
+        lda TMP3            ; WON'T FIT ON THIS LINE?  A NEW ONE
+        beq @put
+        clc
+        adc #3
+        adc TMP3+1
+        cmp #SW
+        bcc @gap
+        jsr CRLF
+        jsr LPAGE
+        stz TMP3
+        lda LSTOP
+        bne @end
+        bra @put
+@gap:   lda #3              ; 3 SPACES BETWEEN
+        jsr SPACES
+        lda TMP3
+        clc
+        adc #3
+        sta TMP3
+@put:   lda TMP3
+        clc
+        adc TMP3+1
+        sta TMP3
         ldx #0
         ldy #S_NAME
 @cp:    lda (TP),y
@@ -659,10 +691,13 @@ LSYMS:  lda LSTOP
         inx
         cpx SNLEN
         bne @cp
-        lda #16             ; PAD, THEN THE VALUE
+        lda #12             ; PAD TO 12 (AT LEAST 1 SPACE), THE VALUE
         sec
         sbc SNLEN
-        jsr SPACES
+        beq @p1
+        bcs @pd
+@p1:    lda #1
+@pd:    jsr SPACES
         lda #'$'
         jsr OUTC
         ldy #S_VAL+1
@@ -671,19 +706,6 @@ LSYMS:  lda LSTOP
         dey
         lda (TP),y
         jsr PRHEX
-        inc TMP3
-        lda TMP3
-        cmp #4
-        beq @nl
-        lda LSTOP
-        bne @end
-        jsr SPACE
-        jmp @next
-@nl:    stz TMP3
-        jsr CRLF
-        jsr LPAGE
-        lda LSTOP
-        bne @end
         jmp @next
 @end:   lda TMP3
         beq @k
