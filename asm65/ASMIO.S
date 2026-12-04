@@ -27,25 +27,47 @@ OUTC:   pha
         jsr KSAVEP
 :
 .endmacro
-KSAVEP: phx
+KSAVEP: php                 ; (SAFE IN DECIMAL MODE TOO)
+        cld
+        phx
         jsr KSAVE
         plx
+        plp
         rts
-KSAVE:  lda ACIAD
+KSAVE:  lda DROPN           ; DROPPING THE REST OF AN ARROW?
+        beq @k
+        dec DROPN
+        lda ACIAD
+        rts
+@k:     lda KBT             ; ROOM = 15 - (KBT-KBH)
+        sec
+        sbc KBH
+        and #15
+        eor #15
+        tax
+        lda ACIAD
         and #$7F
-        ldx KBT
+        cmp #$1B            ; AN ARROW (ESC [ X) GOES IN WHOLE OR NOT AT ALL
+        bne @one
+        cpx #3
+        bcs @put
+        lda #2
+        sta DROPN
+        rts
+@one:   cpx #1
+        bcc @r
+@put:   ldx KBT
         sta KBUF,x
         inx
         txa
         and #15
-        cmp KBH             ; (FULL: DROPPED)
-        beq @r
         sta KBT
 @r:     rts
         .bss
 KBUF:   .res 16
 KBH:    .res 1
 KBT:    .res 1
+DROPN:  .res 1
         .code
 
 RAWKEY: jsr KEYHIT
@@ -56,7 +78,11 @@ RAWKEY: jsr KEYHIT
 KEYHIT: lda PBK
         bne @y
         phx
-        ldx KBH             ; ONE KEPT?
+        lda ACIAS           ; (ANOTHER COMING IN: KEEP IT TOO)
+        lsr a
+        bcc @k
+        jsr KSAVE
+@k:     ldx KBH             ; ONE KEPT?
         cpx KBT
         beq @p
         lda KBUF,x

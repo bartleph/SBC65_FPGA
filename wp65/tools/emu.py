@@ -31,7 +31,7 @@ class DB:
             p=l.split(); s.lab[p[2].lstrip('.')]=int(p[1],16)
         s.mem=ObservableMemory(); s.inq=[]
         s.screen=pyte.Screen(80,lines); s.stream=pyte.ByteStream(s.screen)
-        s.mem.subscribe_to_read([0xC080],lambda a: 0x02|(1 if s.inq else 0))
+        s.mem.subscribe_to_read([0xC080],lambda a: 0x02|(1 if s.inq and s.rxok() else 0))
         s.mem.subscribe_to_read([0xC081],lambda a: s.inq.pop(0) if s.inq else 0)
         s.mem.subscribe_to_write([0xC081],lambda a,v: s.stream.feed(bytes([v])))
         b=open(binf,'rb').read()
@@ -40,6 +40,7 @@ class DB:
         s.cpu=MPU(memory=s.mem); s.cpu.pc=0x400; s.cpu.sp=0xF0
         s.disks={d:Disk() for d in range(1,17)}; s.mem[0x265C]=1; s.errvec=None; s.exited=False; s.dos=[]
         s.raw=s.lab['RAWKEY']
+        s.kh=s.lab.get('KEYHIT',s.raw)
         s.reads=0; s.writes=0
     def rts(s):
         c=s.cpu; lo=s.mem[0x100+((c.sp+1)&255)]; hi=s.mem[0x100+((c.sp+2)&255)]; c.sp=(c.sp+2)&255; c.pc=((hi<<8)|lo)+1
@@ -107,11 +108,15 @@ class DB:
             if s.hook():
                 if s.exited: return
                 continue
-            if s.raw<=c.pc<s.raw+16 and not s.inq and s.mem[s.lab['PBK']]==0:
+            if c.pc==s.raw and not s.inq and s.mem[s.lab['PBK']]==0 and s.mem[s.lab['KBH']]==s.mem[s.lab['KBT']]:
                 idle+=1
                 if idle>3: return
             c.step(); n+=1
         raise Exception('run limit, pc=%04X'%c.pc)
+    def rxok(s):
+        # keys arrive only while the program reads them (KEYHIT), so a queued
+        # test script isn't swallowed by the output routine's key buffer
+        return s.kh<=s.cpu.pc<s.kh+48
     def keys(s,t):
         if isinstance(t,str): t=t.encode()
         s.inq+=list(t); s.run()

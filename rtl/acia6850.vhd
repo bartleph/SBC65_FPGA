@@ -10,6 +10,11 @@
 --                         word select bits are accepted but the UART is
 --                         always 8N1 at the BAUD generic.
 --   rs=1 read  : RX data  (clears RDRF / OVRN)
+--
+-- Received bytes go through a 16-byte FIFO before the data register, so
+-- a program that is busy for a while (redrawing a screen, say) doesn't
+-- lose them: the real chip holds one byte, and an arrow key is three.
+-- OVRN is only set if the FIFO itself fills.
 --   rs=1 write : TX data  (clears TDRE)
 --
 -- Everything runs in the 50 MHz domain. "cs_stb" is a one-clock strobe
@@ -75,6 +80,13 @@ architecture rtl of acia6850 is
   signal rx_bits  : natural range 0 to 9 := 0;
   signal rx_shift : std_logic_vector(7 downto 0) := (others => '0');
 
+  -- receive FIFO: bit 8 = framing error, 7..0 = the byte
+  type fifo_t is array (0 to 15) of std_logic_vector(8 downto 0);
+  signal fifo     : fifo_t;
+  signal f_head   : unsigned(3 downto 0) := (others => '0');   -- next to read
+  signal f_tail   : unsigned(3 downto 0) := (others => '0');   -- next to write
+  signal f_count  : unsigned(4 downto 0) := (others => '0');
+
   signal irq      : std_logic;
 begin
 
@@ -84,8 +96,11 @@ begin
   dout <= (irq & '0' & ovrn & fe & "00" & tdre & rdrf) when rs = '0' else rdr;
 
   process (clk)
+    variable rx_push, rx_pop : std_logic;
   begin
     if rising_edge(clk) then
+      rx_push := '0';
+      rx_pop  := '0';
       rx_s1 <= rxd;
       rx_s2 <= rx_s1;
       ext_ack <= '0';
@@ -161,15 +176,15 @@ begin
           elsif rx_bits <= 8 then
             rx_shift <= rx_s2 & rx_shift(7 downto 1);
             rx_bits  <= rx_bits + 1;
-          else                                   -- stop bit
+          else                                   -- stop bit: into the FIFO
             rx_busy <= '0';
             if mreset = '0' then
-              if rdrf = '1' then
+              if f_count = 16 then
                 ovrn <= '1';
               else
-                rdr  <= rx_shift;
-                rdrf <= '1';
-                fe   <= not rx_s2;
+                fifo(to_integer(f_tail)) <= (not rx_s2) & rx_shift;
+                f_tail <= f_tail + 1;
+                rx_push := '1';
               end if;
             end if;
           end if;
@@ -178,15 +193,27 @@ begin
         end if;
       end if;
 
-      ------------------------------------------------------------ keyboard
-      -- load a keyboard byte when the data register is empty and neither
-      -- the CPU nor the serial receiver is touching it this clock
-      if ext_valid = '1' and rdrf = '0' and mreset = '0' and cs_stb = '0'
-         and not (rx_busy = '1' and rx_bits = 9) then
-        rdr     <= ext_data;
-        rdrf    <= '1';
-        fe      <= '0';
-        ext_ack <= '1';
+      ------------------------------------------------------------ data register
+      -- when it is empty (and the CPU isn't touching it this clock), load
+      -- the next serial byte from the FIFO, or else a keyboard byte
+      if rdrf = '0' and mreset = '0' and cs_stb = '0' then
+        if f_count /= 0 then
+          rdr  <= fifo(to_integer(f_head))(7 downto 0);
+          fe   <= fifo(to_integer(f_head))(8);
+          rdrf <= '1';
+          f_head <= f_head + 1;
+          rx_pop := '1';
+        elsif ext_valid = '1' then
+          rdr     <= ext_data;
+          rdrf    <= '1';
+          fe      <= '0';
+          ext_ack <= '1';
+        end if;
+      end if;
+      if rx_push = '1' and rx_pop = '0' then
+        f_count <= f_count + 1;
+      elsif rx_push = '0' and rx_pop = '1' then
+        f_count <= f_count - 1;
       end if;
 
       ------------------------------------------------------------ reset
@@ -195,6 +222,9 @@ begin
         rdrf <= '0';
         ovrn <= '0';
         fe   <= '0';
+        f_head  <= (others => '0');
+        f_tail  <= (others => '0');
+        f_count <= (others => '0');
         if rst = '1' then
           mreset <= '1';
           rie <= '0';

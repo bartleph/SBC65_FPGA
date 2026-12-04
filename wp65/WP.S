@@ -110,6 +110,10 @@ EMSG:   .res 2
 START:  tsx
         stx SAVESP
         cld
+        stz KBH             ; NO KEYS KEPT YET
+        stz KBT
+        stz DROPN
+        stz PBK
         ldx #ZPSIZE-1
 @z:     lda ZPBASE,x
         sta ZPSAVE,x
@@ -279,7 +283,8 @@ MOVETO: lda OFF+1
         bne @c
         rts
 @c:     bcc @left
-@rl:    lda (GE)            ; RIGHT: ONE BYTE ACROSS THE GAP
+@rl:    KP
+        lda (GE)            ; RIGHT: ONE BYTE ACROSS THE GAP
         sta (GS)
         cmp #CR
         bne @r1
@@ -302,7 +307,8 @@ MOVETO: lda OFF+1
         cmp OFF+1
         bne @rl
         rts
-@left:  lda GS              ; LEFT
+@left:  KP
+        lda GS              ; LEFT
         bne @l1
         dec GS+1
 @l1:    dec GS
@@ -482,7 +488,8 @@ LAYOUT: lda OFF2
         lda #$FF
         sta SEGN
 @n1:    ldy #0
-@c:     lda (ITP),y         ; THE FAST PART: ONE PIECE OF THE TEXT
+@c:     KP                  ; (KEYS IN WHILE WE WORK)
+        lda (ITP),y         ; THE FAST PART: ONE PIECE OF THE TEXT
         cmp #CR
         beq @cr
         cmp #' '
@@ -550,7 +557,8 @@ SEGN:   .res 1
 ; START OF THE HARD LINE (PARAGRAPH) HOLDING OFFSET OFF -> OFF
 PARSTART:
         jsr ITSET           ; (ITP = WHERE OFFSET OFF IS)
-@l:     lda OFF
+@l:     KP
+        lda OFF
         ora OFF+1
         beq @r
         lda ITP             ; BACK ONE, JUMPING OVER THE GAP
@@ -902,7 +910,8 @@ PUTROW: sta PROW            ; (ONLY UP TO M = MAX(RLEN, SHLEN) MATTERS:
         ldy #0              ; FIRST DIFFERENCE
         cpy PM
         beq @same
-@f:     lda ROWBUF,y
+@f:     KP
+        lda ROWBUF,y
         cmp (GP),y
         bne @df
         iny
@@ -911,7 +920,8 @@ PUTROW: sta PROW            ; (ONLY UP TO M = MAX(RLEN, SHLEN) MATTERS:
 @same:  rts                 ; SAME
 @df:    sty PFIRST
         ldy PM              ; LAST DIFFERENCE
-@l:     dey
+@l:     KP
+        dey
         lda ROWBUF,y
         cmp (GP),y
         beq @l
@@ -1107,6 +1117,7 @@ STATUSROW:
 @v:     lda ROWBUF,x
         ora #$80
         sta ROWBUF,x
+        KP
         dex
         bpl @v
         lda #SW
@@ -1130,6 +1141,7 @@ RCH:    ldx RLEN
         bcs @r
         sta ROWBUF,x
         inc RLEN
+        KP
 @r:     rts
 RSTR:   ldy #0
 @l:     lda (MP),y
@@ -1154,7 +1166,8 @@ RNUM:   jsr NUMSTR          ; TMP -> NUMB (TEXT)
 NUMSTR: ldy #0
         ldx #4              ; 10000, 1000, 100, 10, 1
         stz NZ
-@p:     lda #0
+@p:     KP
+        lda #0
         sta NDIG
 @s:     lda TMP+1           ; TMP >= POWER?
         cmp P10H,x
