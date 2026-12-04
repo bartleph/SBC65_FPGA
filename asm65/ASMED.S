@@ -1608,6 +1608,8 @@ KKT:    .byte 'B'
         .word K_KZ
         .byte 'N'
         .word K_KN
+        .byte 'D'
+        .word K_KD
         .byte 0
 
 ; ---- BLOCKS (WHOLE LINES) ------------------------------------------------
@@ -2213,7 +2215,8 @@ HELPT:  .byte "ASM65 - EDITOR AND 65C02 MACRO ASSEMBLER",CR,CR
         .byte "BLOCKS (WHOLE LINES)          FILES (NAMES CAN START B:)",CR
         .byte " ^KB ^KK  MARK FIRST/LAST     ^KL  LOAD    ^KS  SAVE",CR
         .byte " ^KC  COPY HERE  ^KV  MOVE    ^KR  READ A FILE IN HERE",CR
-        .byte " ^KY  DELETE     ^KH  HIDE    ^KF  DIRECTORY  ^KN  NEW",CR,CR
+        .byte " ^KY  DELETE     ^KH  HIDE    ^KF  DIRECTORY  ^KN  NEW",CR
+        .byte "                              ^KD  A DOS COMMAND (MO, DE, RN...)",CR,CR
         .byte "ASSEMBLING",CR
         .byte " ^KA  ASSEMBLE: M INTO MEMORY, D TO A DISK FILE, L LISTING",CR
         .byte " ^KG  RUN THE CODE (JSR; AN RTS COMES BACK HERE)",CR

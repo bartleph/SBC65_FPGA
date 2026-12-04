@@ -52,7 +52,8 @@ The source fills the screen. The second line from the bottom shows the file name
 | `^K L` | Load a file |
 | `^K S` | Save |
 | `^K R` | Read a file in before the cursor's line |
-| `^K F` | Directory |
+| `^K F` | Directory (asks which drive) |
+| `^K D` | Any DOS command: `DI B`, `MO`, `MO C 7`, `DE OLDFILE`, `RN A B`, `CO A C 14-20`, `TI` ... The DOS's output shows, then a key brings the source back. Don't load or run programs from here (`ML`, `MR`, `CA`, `GO`, `LO`, `AS`, `BA` ...): they would go over ASM65 and your source. |
 | `^K N` | New, empty source |
 | `^K A` | Assemble: `M` into memory, `D` to a disk file, `L` a listing |
 | `^K G` | Run the code |

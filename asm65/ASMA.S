@@ -652,7 +652,7 @@ NEEDEXPR:
         ldy #>M_NOTYET
         jmp ASMERR
 @r:     rts
-M_NOTYET: .byte "THIS MUST BE KNOWN HERE (NAMES IN IT ARE DEFINED FURTHER ON)",0
+M_NOTYET: .byte "NAMES IN THIS MUST BE DEFINED ABOVE IT",0
 SETPC:  lda EVAL
         sta PC
         lda EVAL+1
