@@ -1,0 +1,77 @@
+;=====================================================================
+; ASMOP.S - THE 65C02 OPCODES (MADE BY tools/gen_op.py FROM tools/optab.py)
+; EACH: 3 LETTERS, THE MODES IT HAS (BITS: IMP IMM ZP ZPX ZPY ABS ABX ABY IND IZX IZY ZPI IAX REL ZPR;
+;       BIT 15 = TAKES A BIT NUMBER), THEN AN OPCODE FOR EACH MODE
+;=====================================================================
+OPTAB:
+        .byte "ADC",$EE,$0E,$69,$65,$75,$6D,$7D,$79,$61,$71,$72
+        .byte "AND",$EE,$0E,$29,$25,$35,$2D,$3D,$39,$21,$31,$32
+        .byte "ASL",$6D,$00,$0A,$06,$16,$0E,$1E
+        .byte "BBR",$00,$C0,$0F
+        .byte "BBS",$00,$C0,$8F
+        .byte "BCC",$00,$20,$90
+        .byte "BCS",$00,$20,$B0
+        .byte "BEQ",$00,$20,$F0
+        .byte "BIT",$6E,$00,$89,$24,$34,$2C,$3C
+        .byte "BMI",$00,$20,$30
+        .byte "BNE",$00,$20,$D0
+        .byte "BPL",$00,$20,$10
+        .byte "BRA",$00,$20,$80
+        .byte "BRK",$01,$00,$00
+        .byte "BVC",$00,$20,$50
+        .byte "BVS",$00,$20,$70
+        .byte "CLC",$01,$00,$18
+        .byte "CLD",$01,$00,$D8
+        .byte "CLI",$01,$00,$58
+        .byte "CLV",$01,$00,$B8
+        .byte "CMP",$EE,$0E,$C9,$C5,$D5,$CD,$DD,$D9,$C1,$D1,$D2
+        .byte "CPX",$26,$00,$E0,$E4,$EC
+        .byte "CPY",$26,$00,$C0,$C4,$CC
+        .byte "DEC",$6D,$00,$3A,$C6,$D6,$CE,$DE
+        .byte "DEX",$01,$00,$CA
+        .byte "DEY",$01,$00,$88
+        .byte "EOR",$EE,$0E,$49,$45,$55,$4D,$5D,$59,$41,$51,$52
+        .byte "INC",$6D,$00,$1A,$E6,$F6,$EE,$FE
+        .byte "INX",$01,$00,$E8
+        .byte "INY",$01,$00,$C8
+        .byte "JMP",$20,$11,$4C,$6C,$7C
+        .byte "JSR",$20,$00,$20
+        .byte "LDA",$EE,$0E,$A9,$A5,$B5,$AD,$BD,$B9,$A1,$B1,$B2
+        .byte "LDX",$B6,$00,$A2,$A6,$B6,$AE,$BE
+        .byte "LDY",$6E,$00,$A0,$A4,$B4,$AC,$BC
+        .byte "LSR",$6D,$00,$4A,$46,$56,$4E,$5E
+        .byte "NOP",$01,$00,$EA
+        .byte "ORA",$EE,$0E,$09,$05,$15,$0D,$1D,$19,$01,$11,$12
+        .byte "PHA",$01,$00,$48
+        .byte "PHP",$01,$00,$08
+        .byte "PHX",$01,$00,$DA
+        .byte "PHY",$01,$00,$5A
+        .byte "PLA",$01,$00,$68
+        .byte "PLP",$01,$00,$28
+        .byte "PLX",$01,$00,$FA
+        .byte "PLY",$01,$00,$7A
+        .byte "RMB",$04,$80,$07
+        .byte "ROL",$6D,$00,$2A,$26,$36,$2E,$3E
+        .byte "ROR",$6D,$00,$6A,$66,$76,$6E,$7E
+        .byte "RTI",$01,$00,$40
+        .byte "RTS",$01,$00,$60
+        .byte "SBC",$EE,$0E,$E9,$E5,$F5,$ED,$FD,$F9,$E1,$F1,$F2
+        .byte "SEC",$01,$00,$38
+        .byte "SED",$01,$00,$F8
+        .byte "SEI",$01,$00,$78
+        .byte "SMB",$04,$80,$87
+        .byte "STA",$EC,$0E,$85,$95,$8D,$9D,$99,$81,$91,$92
+        .byte "STP",$01,$00,$DB
+        .byte "STX",$34,$00,$86,$96,$8E
+        .byte "STY",$2C,$00,$84,$94,$8C
+        .byte "STZ",$6C,$00,$64,$74,$9C,$9E
+        .byte "TAX",$01,$00,$AA
+        .byte "TAY",$01,$00,$A8
+        .byte "TRB",$24,$00,$14,$1C
+        .byte "TSB",$24,$00,$04,$0C
+        .byte "TSX",$01,$00,$BA
+        .byte "TXA",$01,$00,$8A
+        .byte "TXS",$01,$00,$9A
+        .byte "TYA",$01,$00,$98
+        .byte "WAI",$01,$00,$CB
+        .byte 0
