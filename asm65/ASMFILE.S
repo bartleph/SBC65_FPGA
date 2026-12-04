@@ -456,9 +456,9 @@ K_KF:   jsr ASKKEY
         lda FDRV
         ora #$40
 @d:     cmp #'A'
-        bcc @x
+        bcc EDBACK
         cmp #'Q'
-        bcs @x
+        bcs EDBACK
         pha
         jsr CLS
         lda #<DICMD
@@ -469,13 +469,30 @@ K_KF:   jsr ASKKEY
         pla
         jsr CMDCH
         jsr CMDEND
-        jsr DOSCALL
+DOSRUN: jsr DOSCALL         ; RUN IT, THEN WAIT FOR A KEY
         jsr PRS
         .byte CR,$0A,"PRESS A KEY",0
         jsr GETKEY
-@x:     jsr FULLSCR
+EDBACK: jsr FULLSCR
         jmp MAIN
 DICMD:  .byte "DI ",0
+
+; ---- ^KD ANY DOS COMMAND (DI, MO, DE, RN, CO ...) --------------------
+K_KD:   stz LLEN2
+        jsr ASK
+        .byte "DOS command:",0
+        bcs EDBACK
+        lda ASKBUF          ; (NOTHING TYPED: NO)
+        beq EDBACK
+        stz ASKBUF+38       ; (THE DOS'S LINE IS SHORT)
+        jsr CLS
+        lda #<ASKBUF
+        sta MP
+        lda #>ASKBUF
+        sta MP+1
+        jsr CMDSTART
+        jsr CMDEND
+        bra DOSRUN
 
 ;=====================================================================
 ; SAVING.  ASK FOR THE NAME, COUNT THE BYTES, MAKE THE FILE WITH MS,
