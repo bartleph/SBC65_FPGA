@@ -34,7 +34,7 @@ begin
       if to_integer(unsigned(d))/=got then report "wrong byte "&integer'image(to_integer(unsigned(d))) severity error; err:=err+1; end if;
     end loop;
     report "bytes read back in order: " & integer'image(got);
-    if got/=17 then err:=err+1; end if;
+    if got/=5 then err:=err+1; end if;
     rd('0',s); if s(5)/='0' then report "OVRN not cleared" severity error; err:=err+1; end if;
     -- serial interleaved with reads, plus keyboard when fifo empty
     for i in 1 to 3 loop sendb(16#40#+i); end loop; tick(20);

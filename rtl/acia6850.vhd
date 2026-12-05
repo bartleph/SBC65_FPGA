@@ -11,10 +11,12 @@
 --                         always 8N1 at the BAUD generic.
 --   rs=1 read  : RX data  (clears RDRF / OVRN)
 --
--- Received bytes go through a 16-byte FIFO before the data register, so
+-- Received bytes go through a 4-byte FIFO before the data register, so
 -- a program that is busy for a while (redrawing a screen, say) doesn't
 -- lose them: the real chip holds one byte, and an arrow key is three.
--- OVRN is only set if the FIFO itself fills.
+-- OVRN is only set if the FIFO itself fills. It is in logic (all the
+-- M9K blocks are in use), so it is kept small. A byte with a framing
+-- error (noise, a break) is thrown away, so FE always reads 0.
 --   rs=1 write : TX data  (clears TDRE)
 --
 -- Everything runs in the 50 MHz domain. "cs_stb" is a one-clock strobe
@@ -80,12 +82,14 @@ architecture rtl of acia6850 is
   signal rx_bits  : natural range 0 to 9 := 0;
   signal rx_shift : std_logic_vector(7 downto 0) := (others => '0');
 
-  -- receive FIFO: bit 8 = framing error, 7..0 = the byte
-  type fifo_t is array (0 to 15) of std_logic_vector(8 downto 0);
+  -- receive FIFO
+  type fifo_t is array (0 to 3) of std_logic_vector(7 downto 0);
   signal fifo     : fifo_t;
-  signal f_head   : unsigned(3 downto 0) := (others => '0');   -- next to read
-  signal f_tail   : unsigned(3 downto 0) := (others => '0');   -- next to write
-  signal f_count  : unsigned(4 downto 0) := (others => '0');
+  attribute ramstyle : string;
+  attribute ramstyle of fifo : signal is "logic";   -- all 30 M9K are in use
+  signal f_head   : unsigned(1 downto 0) := (others => '0');   -- next to read
+  signal f_tail   : unsigned(1 downto 0) := (others => '0');   -- next to write
+  signal f_count  : unsigned(2 downto 0) := (others => '0');
 
   signal irq      : std_logic;
 begin
@@ -179,10 +183,12 @@ begin
           else                                   -- stop bit: into the FIFO
             rx_busy <= '0';
             if mreset = '0' then
-              if f_count = 16 then
+              if rx_s2 = '0' then
+                null;                            -- framing error: drop it
+              elsif f_count = 4 then
                 ovrn <= '1';
               else
-                fifo(to_integer(f_tail)) <= (not rx_s2) & rx_shift;
+                fifo(to_integer(f_tail)) <= rx_shift;
                 f_tail <= f_tail + 1;
                 rx_push := '1';
               end if;
@@ -198,8 +204,8 @@ begin
       -- the next serial byte from the FIFO, or else a keyboard byte
       if rdrf = '0' and mreset = '0' and cs_stb = '0' then
         if f_count /= 0 then
-          rdr  <= fifo(to_integer(f_head))(7 downto 0);
-          fe   <= fifo(to_integer(f_head))(8);
+          rdr  <= fifo(to_integer(f_head));
+          fe   <= '0';
           rdrf <= '1';
           f_head <= f_head + 1;
           rx_pop := '1';

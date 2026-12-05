@@ -1,4 +1,4 @@
-  SBC65 FPGA  -  OS-65D V3.3
+  SBC65 FPGA  -  65C02D V4.2
 
 ; key, drive, what the menu shows | the DOS command
 1C CALC65 spreadsheet  | MR CALC65.APP

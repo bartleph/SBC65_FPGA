@@ -5,7 +5,7 @@ An OSI-style 65C02 single-board computer, running a ROM-resident OS-65D V3.3 DOS
 The blog about the project, CALC65, DB65 and WP65: **[blog.bartvoip.co.uk](https://blog.bartvoip.co.uk)**.
 
 - **CPU:** 65C02 at 1 MHz (50 MHz / `CPU_DIV`)
-- **Console:** 6850 ACIA, 8N1, 19200 baud by default, 3.3 V TTL, with a 16-byte receive buffer (a real 6850 holds one byte, so a held cursor key could lose part of its `ESC [ C` and type a stray letter)
+- **Console:** 6850 ACIA, 8N1, 19200 baud by default, 3.3 V TTL, with a 4-byte receive buffer (a real 6850 holds one byte, so a held cursor key could lose part of its `ESC [ C` and type a stray letter)
 - **Display:** 80 × 32 text on composite video (PAL, or NTSC 80 × 28)
 - **Storage:** up to 256 OS-65D disk images on a raw SD card
 
@@ -266,7 +266,7 @@ All set in `sbc65.qsf`.
 | `rtl/sbc65_top.vhd` | top level: clocks, reset, decode, SRAM, ROM, bus |
 | `rtl/mem_blocks.vhd` | ROMs, screen RAM, font ROM (Quartus templates) |
 | `rtl/terminal.vhd` | on-screen terminal (VT100 subset, scrolling) |
-| `rtl/acia6850.vhd` | 6850-compatible ACIA (+ 16-byte receive FIFO and keyboard input path) |
+| `rtl/acia6850.vhd` | 6850-compatible ACIA (+ 4-byte receive FIFO and keyboard input path) |
 | `rtl/vdu_composite.vhd` | 80×32 text display, composite sync + video |
 | `rtl/ps2_kbd.vhd` | PS/2 scan codes → ASCII, 8-byte buffer; raw key events for OSI mode |
 | `rtl/font_pkg.vhd` | 6×8 character set (Adafruit-GFX 5×7 font, BSD) |

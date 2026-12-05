@@ -274,7 +274,7 @@ MNERR:  jsr PRINT
         jmp MENU
 
 ; THE CHOICES WHEN THERE IS NO MENU FILE.  A 0 ENDS THEM.
-MNTAB:  .byte "  SBC65 FPGA  -  OS-65D V3.3",$0D
+MNTAB:  .byte "  SBC65 FPGA  -  65C02D V4.2",$0D
         .byte "  (no MENU file on drive A)",$0D,$0D
         .byte "1A BASIC|BA",$0D
         .byte "2A Assembler|AS",$0D
