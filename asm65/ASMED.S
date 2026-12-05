@@ -2221,7 +2221,7 @@ HELPT:  .byte "ASM65 - EDITOR AND 65C02 MACRO ASSEMBLER",CR,CR
         .byte "BLOCKS (WHOLE LINES)",$8A,"FILES (NAMES CAN START B:)",CR
         .byte " ^KB ^KK  MARK FIRST/LAST",$85,"^KL  LOAD",$84,"^KS  SAVE",CR
         .byte " ^KC  COPY HERE  ^KV  MOVE",$84,"^KR  READ A FILE IN HERE",CR
-        .byte " ^KY  DELETE",$85,"^KH  HIDE",$84,"^KF  DIRECTORY  ^KN  NEW",CR
+        .byte " ^KY  DELETE IT  ^KH  HIDE IT ^KF  DIRECTORY  ^KN  NEW",CR
         .byte $9E,"^KD  A DOS COMMAND (MO, DE, RN...)",CR,CR
         .byte "ASSEMBLING",CR
         .byte " ^KA  ASSEMBLE: M INTO MEMORY, D TO A DISK FILE, L LISTING",CR
