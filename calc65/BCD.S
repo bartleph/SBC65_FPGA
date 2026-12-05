@@ -522,7 +522,8 @@ FNEG:   lda FA_M
 @r:     rts
 
 ; ---- 16-BIT BINARY T16 -> FA ----------------------------------------
-FINT16: jsr FZERO
+FINT16: KPA
+        jsr FZERO
         lda #16
         sta BT1
         sed
@@ -675,7 +676,8 @@ FPARSE: sty BT5             ; START, IN CASE IT FAILS
 ; NUMBER -> TEXT IN OBUF/OLEN
 ;=====================================================================
 ; UNPACK FA INTO DIG[0..11], DEXP
-UNPACK: ldx #0
+UNPACK: KPA                 ; (KEYS IN WHILE WE WORK)
+        ldx #0
         ldy #0
 @l:     lda FA_M,x
         lsr a
@@ -751,12 +753,14 @@ OPUTC:  ldx OLEN
         bcs @r
         sta OBUF,x
         inc OLEN
+        KPA                 ; (KEYS IN WHILE WE WORK)
 @r:     rts
 OPUTD:  ora #'0'
         bra OPUTC
 
 ; FIXED FORMAT WITH A DECIMALS (0-15).  OLEN = 255 IF TOO BIG.
-FIXSTR: sta BT4             ; DECIMALS
+FIXSTR: KPA
+        sta BT4             ; DECIMALS
         jsr UNPACK
         stz OLEN
         lda DEXP

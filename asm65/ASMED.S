@@ -2195,7 +2195,12 @@ K_HELP: jsr CLS
         bne @o
         jsr CRLF
         bra @n
-@o:     jsr OUTC
+@o:     cmp #$80            ; $80+N: N SPACES
+        bcc @c
+        and #$7F
+        jsr SPACES
+        bra @n
+@c:     jsr OUTC
 @n:     inc MP
         bne @l
         inc MP+1
@@ -2203,22 +2208,23 @@ K_HELP: jsr CLS
 @e:     jsr GETKEY
         jsr FULLSCR
         jmp MAIN
+; (IN THE HELP TEXT A BYTE $80+N IS N SPACES)
 HELPT:  .byte "ASM65 - EDITOR AND 65C02 MACRO ASSEMBLER",CR,CR
-        .byte "MOVING                        EDITING",CR
-        .byte " ARROWS OR ^E ^X ^S ^D        TAB    TO THE NEXT TAB STOP",CR
-        .byte " ^A ^F  WORD LEFT/RIGHT       ENTER  SPLIT / NEW LINE",CR
-        .byte " ^R ^C  PAGE UP/DOWN          BS ^G  DELETE LEFT / HERE",CR
-        .byte " ^QS ^QD  START/END OF LINE   ^Y     DELETE THE LINE",CR
-        .byte " ^QR ^QC  TOP/END OF TEXT     ^V     INSERT/OVERWRITE",CR
+        .byte "MOVING",$98,"EDITING",CR
+        .byte " ARROWS OR ^E ^X ^S ^D",$88,"TAB",$84,"TO THE NEXT TAB STOP",CR
+        .byte " ^A ^F  WORD LEFT/RIGHT",$87,"ENTER  SPLIT / NEW LINE",CR
+        .byte " ^R ^C  PAGE UP/DOWN",$8A,"BS ^G  DELETE LEFT / HERE",CR
+        .byte " ^QS ^QD  START/END OF LINE",$83,"^Y",$85,"DELETE THE LINE",CR
+        .byte " ^QR ^QC  TOP/END OF TEXT",$85,"^V",$85,"INSERT/OVERWRITE",CR
         .byte " ^QG  GO TO A LINE",CR
-        .byte " ^QF  FIND    ^L  FIND AGAIN",CR,CR
-        .byte "BLOCKS (WHOLE LINES)          FILES (NAMES CAN START B:)",CR
-        .byte " ^KB ^KK  MARK FIRST/LAST     ^KL  LOAD    ^KS  SAVE",CR
-        .byte " ^KC  COPY HERE  ^KV  MOVE    ^KR  READ A FILE IN HERE",CR
-        .byte " ^KY  DELETE     ^KH  HIDE    ^KF  DIRECTORY  ^KN  NEW",CR
-        .byte "                              ^KD  A DOS COMMAND (MO, DE, RN...)",CR,CR
+        .byte " ^QF  FIND",$84,"^L  FIND AGAIN",CR,CR
+        .byte "BLOCKS (WHOLE LINES)",$8A,"FILES (NAMES CAN START B:)",CR
+        .byte " ^KB ^KK  MARK FIRST/LAST",$85,"^KL  LOAD",$84,"^KS  SAVE",CR
+        .byte " ^KC  COPY HERE  ^KV  MOVE",$84,"^KR  READ A FILE IN HERE",CR
+        .byte " ^KY  DELETE IT  ^KH  HIDE IT ^KF  DIRECTORY  ^KN  NEW",CR
+        .byte $9E,"^KD  A DOS COMMAND (MO, DE, RN...)",CR,CR
         .byte "ASSEMBLING",CR
         .byte " ^KA  ASSEMBLE: M INTO MEMORY, D TO A DISK FILE, L LISTING",CR
         .byte " ^KG  RUN THE CODE (JSR; AN RTS COMES BACK HERE)",CR
-        .byte " ^KZ  24 OR 32 SCREEN LINES   ^KX  QUIT TO THE DOS",CR,CR
+        .byte " ^KZ  24 OR 32 SCREEN LINES",$83,"^KX  QUIT TO THE DOS",CR,CR
         .byte "PRESS A KEY",0

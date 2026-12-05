@@ -7787,9 +7787,9 @@ L_F57D:
         pla                               ; $F584  68
         sta ACIAD                         ; $F585  8D 01 80
         rts                               ; $F588  60
-D_F589:
-        .byte $0D,$0A,$4F,$53,$2D,$36,$35,$44,$20,$56,$33,$2E,$33,$20,$52,$4F; $F589
-        .byte $4D,$0D,$0A,$00             ; $F599
+D_F589:                                   ; START-UP MESSAGE (WAS "OS-65D V3.3 ROM")
+        .byte $0D,$0A,"65C02D V4.2",$0D,$0A,$00 ; $F589
+        .byte 0,0,0,0                     ; (SPARE: KEEPS WHAT FOLLOWS AT $F59D)
 
 ; NMI/IRQ - just return
         rti                               ; $F59D  40

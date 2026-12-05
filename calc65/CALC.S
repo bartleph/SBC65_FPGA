@@ -44,6 +44,19 @@ K_LF    = $83
         jmp START
 NLDEF:  .byte 24            ; $4003: SCREEN LINES AT START (/G L SETS IT)
 
+; KP: A KEY IN?  KEEP IT (IN LONG LOOPS THAT DON'T PRINT; A IS LOST)
+.macro  KP
+        lda ACIAS
+        lsr a
+        bcc :+
+        jsr KSAVEP
+:
+.endmacro
+.macro  KPA                 ; THE SAME, KEEPING A
+        pha
+        KP
+        pla
+.endmacro
         .include "BCD.S"
         .include "CELLS.S"
         .include "EVAL.S"
@@ -114,6 +127,10 @@ SPOS:   .res 1
 START:  tsx
         stx SAVESP
         cld
+        stz KBH             ; NO KEYS KEPT YET
+        stz KBT
+        stz DROPN
+        stz PBK
         ldx #ZPSIZE-1
 @z:     lda ZPBASE,x
         sta ZPSAVE,x
@@ -206,23 +223,102 @@ NEWSHEET:
 ;=====================================================================
 ; CONSOLE
 ;=====================================================================
+; THE ACIA HOLDS ONE BYTE, SO WHILE WE PRINT, KEYS THAT COME IN (AN
+; ARROW IS 3 BYTES) ARE KEPT IN KBUF, OR A HELD-DOWN ARROW COULD LOSE
+; ITS ESC [ AND LEAVE A STRAY LETTER
 OUTC:   pha
+        phx
 @w:     lda ACIAS
-        and #2
+        lsr a               ; A KEY IN?  KEEP IT
+        bcc @n
+        jsr KSAVE
+        bra @w
+@n:     and #1              ; (TDRE)
         beq @w
+        plx
         pla
         sta ACIAD
         rts
-
-RAWKEY: lda PBK
-        beq @w
-        stz PBK
+KSAVEP: php                 ; (SAFE IN DECIMAL MODE TOO)
+        cld
+        phx
+        jsr KSAVE
+        plx
+        plp
         rts
-@w:     lda ACIAS
-        lsr a
-        bcc @w
+KSAVE:  lda DROPN           ; DROPPING THE REST OF AN ARROW?
+        beq @k
+        dec DROPN
+        lda ACIAD
+        rts
+@k:     lda KBT             ; ROOM = 15 - (KBT-KBH)
+        sec
+        sbc KBH
+        and #15
+        eor #15
+        tax
         lda ACIAD
         and #$7F
+        cmp #$1B            ; AN ARROW (ESC [ X) GOES IN WHOLE OR NOT AT ALL
+        bne @one
+        cpx #3
+        bcs @put
+        lda #2
+        sta DROPN
+        rts
+@one:   cpx #1
+        bcc @r
+@put:   ldx KBT
+        sta KBUF,x
+        inx
+        txa
+        and #15
+        sta KBT
+@r:     rts
+        .bss
+KBUF:   .res 16
+KBH:    .res 1
+KBT:    .res 1
+DROPN:  .res 1
+        .code
+
+RAWKEY: jsr KEYHIT
+        bcc RAWKEY
+        rts
+
+; KEY WAITING?  C=1 AND A = KEY (CONSUMED), C=0 NONE.  KEEPS X AND Y
+KEYHIT: lda PBK
+        bne @y
+        phx
+        lda ACIAS           ; (ANOTHER COMING IN: KEEP IT TOO)
+        lsr a
+        bcc @k
+        jsr KSAVE
+@k:     ldx KBH             ; ONE KEPT?
+        cpx KBT
+        beq @p
+        lda KBUF,x
+        pha
+        inx
+        txa
+        and #15
+        sta KBH
+        pla
+        plx
+        sec
+        rts
+@p:     plx
+        lda ACIAS
+        lsr a
+        bcc @n
+        lda ACIAD
+        and #$7F
+        sec
+        rts
+@y:     stz PBK
+        sec
+        rts
+@n:     clc
         rts
 
 ; A KEY: ARROWS (ESC [ A-D OR ^E ^X ^S ^D) BECOME K_UP..K_LF,
@@ -232,8 +328,7 @@ GETKEY: jsr RAWKEY
         bne @ctl
         ldx #0              ; ESC: IS A [ FOLLOWING QUICKLY?
         ldy #24
-@t:     lda ACIAS
-        lsr a
+@t:     jsr KEYHIT
         bcs @g
         dex
         bne @t
@@ -241,9 +336,7 @@ GETKEY: jsr RAWKEY
         bne @t
         lda #$1B            ; NO: A PLAIN ESC
         rts
-@g:     lda ACIAD
-        and #$7F
-        cmp #'['
+@g:     cmp #'['
         beq @br
         sta PBK
         lda #$1B
@@ -471,7 +564,8 @@ SETVIEW:
 @r:     rts
 
 ; PRINT A CHARACTER IN A ROW, HOLDING BACK SPACES
-DCHAR:  cmp #' '
+DCHAR:  KPA                 ; (KEYS IN WHILE WE WORK)
+        cmp #' '
         bne @c
         ldx INREV
         bne @c
@@ -498,6 +592,7 @@ REDRAW: jsr SETVIEW
         jsr HEADER
         ldx #NROW-1
 @a:     stz DIRTY,x
+        KP
         dex
         bpl @a
         stz RDI              ; EVERY SCREEN ROW
@@ -537,6 +632,7 @@ REDRAW: jsr SETVIEW
         bne @d
         ldx #NROW-1
 @c:     stz DIRTY,x
+        KP
         dex
         bpl @c
 @st:    jmp STATUS
