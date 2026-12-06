@@ -28,6 +28,8 @@ XLEN:   .res 1
 FINDS:  .res 42
 FLAST:  .res 1
 FCOL:   .res 1
+FWRAP:  .res 1              ; FIND HAS GONE BACK TO THE TOP
+QCH:    .res 1              ; THE QUOTE THAT OPENED A STRING
 REDRAW: .res 1
 FROMR:  .res 1              ; THE FIRST ROW TO REDRAW
         .code
@@ -1488,6 +1490,7 @@ K_FNEXT:
 @r:     jmp MAIN
 ; FROM THE CHARACTER AFTER THE CURSOR
 FINDNX: jsr COMMIT
+        stz FWRAP
         lda CURP
         sta LP
         lda CURP+1
@@ -1557,7 +1560,17 @@ FINDNX: jsr COMMIT
         bne @line
         inc TMP+1
         bra @line
-@none:  lda #<M_NOTF
+@none:  lda FWRAP           ; AT THE END: ONCE ROUND FROM THE TOP
+        bne @nf
+        inc FWRAP
+        lda #<TBEG
+        sta LP
+        lda #>TBEG
+        sta LP+1
+        stz TMP
+        stz TMP+1
+        jmp @line
+@nf:    lda #<M_NOTF
         ldy #>M_NOTF
         jsr SETMSG
         jmp MAIN
