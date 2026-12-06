@@ -580,16 +580,19 @@ TERM:   jsr PEEK
         bne @6
         jsr PNEXT
         jmp BINNUM
-@6:     cmp #$27            ; 'A
+@6:     cmp #$27            ; 'A  'A'  "A"
+        beq @q
+        cmp #'"'
         bne @7
+@q:     sta QCH
         jsr PNEXT
         jsr PEEK
         beq BADEX
         sta EVAL
         stz EVAL+1
         jsr PNEXT
-        jsr PEEK            ; (A CLOSING ' IF THERE IS ONE)
-        cmp #$27
+        jsr PEEK            ; (THE CLOSING QUOTE IF THERE IS ONE)
+        cmp QCH
         bne @r
         jsr PNEXT
 @r:     rts
