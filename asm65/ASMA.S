@@ -1196,15 +1196,28 @@ PCINC:  inc PC
         bne @r
         inc PC+1
 @r:     rts
-; .BYTE 1,2,"TEXT",'A,<LABEL
+; .BYTE 1,2,"TEXT",'TEXT','A,'A',<LABEL
 DBYTE:  jsr SKIPSP
         cmp #'"'
+        beq @str
+        cmp #$27            ; 'TEXT' IS A STRING TOO, BUT NOT 'A OR 'A'
         bne @ex
+        lda ALB+2,x
+        cmp #$27
+        beq @ex
+        cmp #','
+        beq @ex
+        cmp #';'
+        beq @ex
+        cmp #' '+1          ; (SPACE OR THE END)
+        bcc @ex
+        lda #$27
+@str:   sta QCH
         jsr PNEXT           ; A STRING
 @s:     jsr PEEK
         beq @next
         jsr PNEXT
-        cmp #'"'
+        cmp QCH
         beq @next
         jsr EMIT
         bra @s

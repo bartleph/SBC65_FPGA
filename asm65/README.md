@@ -39,7 +39,7 @@ The source fills the screen. The second line from the bottom shows the file name
 | `^Q S` / `^Q D` | Start / end of the line |
 | `^Q R` / `^Q C` | Top / end of the source |
 | `^Q G` | Go to a line number |
-| `^Q F` / `^L` | Find (capitals and small letters alike) / find again |
+| `^Q F` / `^L` | Find (capitals and small letters alike) / find again. It searches on from the cursor, then once round from the top |
 | `Tab` | To the next tab stop (every 8 columns) |
 | `Enter` | Split the line. The new line starts in the same column as this line's opcode. |
 | `BS` | Delete to the left. In the spaces at the start of a line it goes back to the tab stop before, so one `BS` undoes the indent when you want a label. At the start of a line it joins the line onto the one above. |
@@ -61,6 +61,8 @@ The source fills the screen. The second line from the bottom shows the file name
 | `^K X` | Quit to the DOS (it asks first if the source hasn't been saved) |
 
 File names can start with a drive, `B:MYPROG`. Without one, the drive of the last file is used.
+
+The screen starts at 24 lines. For the FPGA's own 80 × 32 screen, press `^K Z`, quit with `^K X`, and save the program again with `MS 3B00 85DF ASM65` so that it always starts with 32. (The setting is the byte at `$3B03`.)
 
 Keys that arrive while ASM65 is busy updating the screen are kept (up to 16), so holding down an arrow key is safe. If you paste a lot of text in from Tera Term, set a delay in its serial port settings, say 5 ms a character and 50 ms a line, or some of it may be lost.
 
@@ -86,7 +88,7 @@ MSG     .BYTE "HELLO",13,10,0
 - **Opcodes** can be in capitals or small letters.
 - **Comments** start with `;`. Anything after the operand and a space is also taken as a comment.
 
-**Numbers:** `$1F`, `%10110`, `31`, and `'A` (a character).
+**Numbers:** `$1F`, `%10110`, `31`, and a character: `'A`, `'A'` or `"A"`.
 
 **Expressions** are worked out from left to right; use `[ ]` to group, since `( )` means indirect addressing.
 
@@ -110,7 +112,7 @@ There are no spaces inside an expression.
 |---|---|
 | `*= addr` or `.ORG addr` | Where the code goes next |
 | `NAME = value` | Define a name |
-| `.BYTE 1,$FF,'A',"TEXT",<LABEL` | Bytes and text (`.BYT` and `.ASCII` too) |
+| `.BYTE 1,$FF,'A',"TEXT",'TEXT',<LABEL` | Bytes and text, in `"` or `'` (`.BYT` and `.ASCII` too) |
 | `.WORD LABEL,$1234` | 2-byte words, low byte first |
 | `.DBYTE $1234` | 2-byte words, high byte first |
 | `.RES n` | Leave `n` bytes (`.DS` too). In memory they are left as they were; in a disk file they are 0. |
