@@ -198,8 +198,9 @@ DISP:   ldy #0
         inx
         inx
         bne @lp
-SYNERR: lda #$07
-        jmp ERROR
+SYNERR: jmp UCMD            ; (5 BYTES, AS BEFORE, SO NOTHING MOVES)
+        nop
+        nop
 
 CMDTAB: .byte "HL"
         .word HLCMD-1
@@ -1987,5 +1988,20 @@ TRKOK:  lda (MEMLO),y       ; C=1 IF NOT A BCD TRACK 00-39
         pla
 @r:     rts
 DIRMSG: .byte " DIR NOT LOADED",0
+
+; A COMMAND NOBODY KNOWS (OR A BAD ONE): A PROGRAM IN RAM CAN TAKE IT
+; IF IT PUTS "BT65" AND A JMP AT UHOOK (BTOOLS DOES).  IT GETS THE LINE
+; AT (INBUF) FROM THE START, AND GIVES ERR #7 ITSELF IF IT DOESN'T WANT IT
+UHOOK   = $BFF0
+UCMD:   ldx #3
+@c:     lda UHOOK,x
+        cmp UMAGIC,x
+        bne @no
+        dex
+        bpl @c
+        jmp UHOOK+4
+@no:    lda #$07
+        jmp ERROR
+UMAGIC: .byte "BT65"
 
         .res $E000-*, $FF

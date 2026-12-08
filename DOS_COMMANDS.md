@@ -33,6 +33,8 @@ In BASIC, a line that starts with `!` is a DOS command, so `!DIR`, `!SE B` or `!
 
 `!` followed by a line number, or on its own, is still BASIC's line editor (`EDIT`).
 
+With BTOOLS loaded (`!MR BTOOLS`, see `btools/README.md`), BASIC also has `!NUM`, `!AUTO`, `!VARS`, `!XREF` and `!TRACE`. The DOS hands a command it doesn't know to a program in RAM that has put `BT65` and a `JMP` at `$BFF0`; otherwise it is `ERR #7` as before.
+
 ### HL formats
 
 `HL` accepts both of these formats, even mixed in one file:
