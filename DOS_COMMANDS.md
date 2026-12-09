@@ -53,7 +53,7 @@ While it loads:
 
 | Command | What it does |
 |---|---|
-| `DI` | Directory sorted by track, then the free tracks |
+| `DI` | Directory sorted by track, then the free tracks. The heading names the drive (`DIRECTORY  DRIVE E`) |
 | `DI B` / `DI B:` | The same for drive B (or any drive A-P), then back to the drive you were on |
 | `DI tt` | Sector map of track `tt` |
 | `RN old new` | Rename a file |

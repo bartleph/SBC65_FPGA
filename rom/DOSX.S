@@ -65,7 +65,7 @@ SECCNT  = $F9       ; NXTSEC: SECTORS SEEN
 SECPGS  = $FA       ; NXTSEC: PAGES
 SECNO   = $FB       ; NXTSEC: SECTOR NUMBER
 CMDPOS  = $2CE5
-DRIVE   = $265C     ; CURRENT DRIVE 1-4
+DRIVE   = $265C     ; CURRENT DRIVE 1-16 (A-P)
 CURTRK  = $265D     ; CURRENT TRACK (BCD)
 DSECT   = $265E
 DPAGE   = $265F
@@ -901,8 +901,9 @@ DIX:    ldy CMDPOS
         jmp ::DIDRV         ; DI B / DI B: (IN THE ROM AT $E55D), ELSE DIOLD
 DISORT: lda DPAGE
         sta SAVPG
-        jsr PRINT
-        .byte $0A,"   DIRECTORY",$0D,$0A,$0A,0
+        jsr PRINT           ; (THE SAME 20 BYTES AS BEFORE, SO
+        .byte $0A,"   DIRECTORY",0  ;  NOTHING AFTER IT MOVES)
+        jsr DILET
         jsr LDDIR
         ldx #0              ; LIST THE USED ENTRIES
         ldy #0
@@ -2003,5 +2004,15 @@ UCMD:   ldx #3
 @no:    lda #$07
         jmp ERROR
 UMAGIC: .byte "BT65"
+
+; THE REST OF DI'S HEADING: "  DRIVE E"
+DILET:  jsr PRINT
+        .byte "  DRIVE ",0
+        lda DRIVE           ; 1-16 -> A-P
+        ora #$40
+        jsr OUTCH
+        jsr PRINT
+        .byte $0D,$0A,$0A,0
+        rts
 
         .res $E000-*, $FF

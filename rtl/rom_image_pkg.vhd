@@ -874,7 +874,7 @@ package rom_image_pkg is
     x"26",x"20",x"CD",x"E4",x"20",x"5A",x"E5",x"4C",x"DA",x"E4",x"AC",x"E5",x"2C",x"B1",x"E1",x"C9",  -- $D5F0
     x"20",x"D0",x"03",x"C8",x"D0",x"F7",x"C9",x"21",x"90",x"0B",x"C9",x"23",x"F0",x"07",x"C9",x"22",  -- $D600
     x"F0",x"03",x"4C",x"5D",x"E5",x"AD",x"5F",x"26",x"8D",x"60",x"35",x"20",x"D6",x"EA",x"0A",x"20",  -- $D610
-    x"20",x"20",x"44",x"49",x"52",x"45",x"43",x"54",x"4F",x"52",x"59",x"0D",x"0A",x"0A",x"00",x"20",  -- $D620
+    x"20",x"20",x"44",x"49",x"52",x"45",x"43",x"54",x"4F",x"52",x"59",x"00",x"20",x"E2",x"DF",x"20",  -- $D620
     x"85",x"F1",x"A2",x"00",x"A0",x"00",x"98",x"20",x"9E",x"D6",x"20",x"B4",x"D6",x"F0",x"05",x"98",  -- $D630
     x"9D",x"A0",x"35",x"E8",x"C8",x"C0",x"20",x"D0",x"ED",x"8E",x"CD",x"35",x"20",x"C8",x"D6",x"A2",  -- $D640
     x"00",x"EC",x"CD",x"35",x"F0",x"3E",x"8E",x"6D",x"35",x"BD",x"A0",x"35",x"20",x"9E",x"D6",x"A0",  -- $D650
@@ -1030,8 +1030,8 @@ package rom_image_pkg is
     x"B0",x"06",x"48",x"29",x"0F",x"C9",x"0A",x"68",x"60",x"20",x"44",x"49",x"52",x"20",x"4E",x"4F",  -- $DFB0
     x"54",x"20",x"4C",x"4F",x"41",x"44",x"45",x"44",x"00",x"A2",x"03",x"BD",x"F0",x"BF",x"DD",x"DE",  -- $DFC0
     x"DF",x"D0",x"06",x"CA",x"10",x"F5",x"4C",x"F4",x"BF",x"A9",x"07",x"4C",x"C8",x"E7",x"42",x"54",  -- $DFD0
-    x"36",x"35",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $DFE0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF"  -- $DFF0
+    x"36",x"35",x"20",x"D6",x"EA",x"20",x"20",x"44",x"52",x"49",x"56",x"45",x"20",x"00",x"AD",x"5C",  -- $DFE0
+    x"26",x"09",x"40",x"20",x"C7",x"E0",x"20",x"D6",x"EA",x"0D",x"0A",x"0A",x"00",x"60",x"FF",x"FF"  -- $DFF0
   );
   constant ROM_E : rom8k_t := (
     x"4C",x"A5",x"F4",x"4C",x"BA",x"E0",x"4C",x"BD",x"E0",x"4C",x"C4",x"E0",x"4C",x"C7",x"E0",x"4C",  -- $E000
