@@ -65,7 +65,7 @@ SECCNT  = $F9       ; NXTSEC: SECTORS SEEN
 SECPGS  = $FA       ; NXTSEC: PAGES
 SECNO   = $FB       ; NXTSEC: SECTOR NUMBER
 CMDPOS  = $2CE5
-DRIVE   = $265C     ; CURRENT DRIVE 1-4
+DRIVE   = $265C     ; CURRENT DRIVE 1-16 (A-P)
 CURTRK  = $265D     ; CURRENT TRACK (BCD)
 DSECT   = $265E
 DPAGE   = $265F
@@ -198,8 +198,9 @@ DISP:   ldy #0
         inx
         inx
         bne @lp
-SYNERR: lda #$07
-        jmp ERROR
+SYNERR: jmp UCMD            ; (5 BYTES, AS BEFORE, SO NOTHING MOVES)
+        nop
+        nop
 
 CMDTAB: .byte "HL"
         .word HLCMD-1
@@ -900,8 +901,9 @@ DIX:    ldy CMDPOS
         jmp ::DIDRV         ; DI B / DI B: (IN THE ROM AT $E55D), ELSE DIOLD
 DISORT: lda DPAGE
         sta SAVPG
-        jsr PRINT
-        .byte $0A,"   DIRECTORY",$0D,$0A,$0A,0
+        jsr PRINT           ; (THE SAME 20 BYTES AS BEFORE, SO
+        .byte $0A,"   DIRECTORY",0  ;  NOTHING AFTER IT MOVES)
+        jsr DILET
         jsr LDDIR
         ldx #0              ; LIST THE USED ENTRIES
         ldy #0
@@ -1987,5 +1989,30 @@ TRKOK:  lda (MEMLO),y       ; C=1 IF NOT A BCD TRACK 00-39
         pla
 @r:     rts
 DIRMSG: .byte " DIR NOT LOADED",0
+
+; A COMMAND NOBODY KNOWS (OR A BAD ONE): A PROGRAM IN RAM CAN TAKE IT
+; IF IT PUTS "BT65" AND A JMP AT UHOOK (BTOOLS DOES).  IT GETS THE LINE
+; AT (INBUF) FROM THE START, AND GIVES ERR #7 ITSELF IF IT DOESN'T WANT IT
+UHOOK   = $BFF0
+UCMD:   ldx #3
+@c:     lda UHOOK,x
+        cmp UMAGIC,x
+        bne @no
+        dex
+        bpl @c
+        jmp UHOOK+4
+@no:    lda #$07
+        jmp ERROR
+UMAGIC: .byte "BT65"
+
+; THE REST OF DI'S HEADING: "  DRIVE E"
+DILET:  jsr PRINT
+        .byte "  DRIVE ",0
+        lda DRIVE           ; 1-16 -> A-P
+        ora #$40
+        jsr OUTCH
+        jsr PRINT
+        .byte $0D,$0A,$0A,0
+        rts
 
         .res $E000-*, $FF
