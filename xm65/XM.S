@@ -1278,12 +1278,34 @@ LINEDONE:
         inc TLINES+1
 @r:     rts
 
-; ASSEMBLER: NUMBER (10, 20, ...), THE TEXT WITH RUNS OF SPACES PACKED, CR
+; ASSEMBLER: NUMBER (10, 20, ...), THE TEXT WITH RUNS OF SPACES PACKED, CR.
+; A LINE NUMBER AT THE START OF THE TEXT, AS AN AS LISTING SHOWS IT
+; ("00010 ; ...", THE NUMBER AND ONE SPACE), IS LEFT OUT: AS SOURCE
+; NEVER STARTS WITH A DIGIT
 ASMLINE: lda LNUM
         jsr OPUT
         lda LNUM+1
         jsr OPUT
         ldx #0
+@dg:    cpx LBL             ; PAST ANY DIGITS
+        beq @nd
+        lda LB2,x
+        cmp #'0'
+        bcc @nd
+        cmp #'9'+1
+        bcs @nd
+        inx
+        bra @dg
+@nd:    txa                 ; NONE: THE LINE AS IT IS
+        beq @ch
+        cpx LBL             ; ONLY A NUMBER: AN EMPTY LINE
+        beq @ch
+        lda LB2,x           ; THE NUMBER AND ITS SPACE GO
+        cmp #' '
+        bne @all
+        inx
+        bra @ch
+@all:   ldx #0
 @ch:    cpx LBL
         beq @eol
         lda LB2,x

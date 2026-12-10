@@ -48,7 +48,7 @@ The file is made with the DOS `MS` command, so `DI` lists it and `DE` deletes it
 - Tabs become spaces, to the next multiple of 8.
 - Other control characters, and the `^Z` padding at the end, are dropped.
 - **A document** can be up to about 25,000 characters. Remember that WP65 itself holds about 14,000.
-- **Assembler source** is numbered 10, 20, 30 and so on, with runs of spaces packed as AS does. So `T` then `U` brings a file such as `INVADERS.ASM` back ready for AS.
+- **Assembler source** is numbered 10, 20, 30 and so on, with runs of spaces packed as AS does. So `T` then `U` brings a file such as `INVADERS.ASM` back ready for AS. A line number at the start of a line of text, as an AS listing shows it (`00010 ; COMMENT`, the number and one space), is left out, since AS source never starts with a digit.
 - **A BASIC program** is tokenized as BASIC does it (not inside quotes, after `REM`, or after `DATA` up to the next `:`), and `?` becomes `PRINT`.
   - Each line must start with its line number, and the numbers must go up. Blank lines are left out.
   - As for sending, BASIC's keyword table must be in memory, so run `BA` once and `EXIT` first.
