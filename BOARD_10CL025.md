@@ -1,0 +1,100 @@
+# The SBC on the QMTECH 10CL025 board
+
+A second build of the same computer for the QMTECH Cyclone 10 LP **10CL025YU256I7G** core board, plugged into the QMTECH daughter board (the one sold with their XC7A100T starter kit: CP2102 USB serial, VGA, MicroSD, Ethernet, two PMOD sockets). Same ROM, same DOS, same programs.
+
+What is different from the 10CL006 build:
+
+| | 10CL006 build (`sbc65`) | 10CL025 build (`sbc65_c25`) |
+|---|---|---|
+| RAM | AS6C1008 SRAM on header pins | the core board's 32 MB SDRAM (`rtl/sdram_ctl.vhd`) |
+| RAM disk | SRAM upper 64K | SDRAM bytes `$10000-$1FFFF` (the same 64K, same `$C0C0-$C0C2` port) |
+| Screen | composite (PAL/NTSC, F9 switches) | VGA 640 × 480 at 60 Hz (`rtl/vdu_vga.vhd`), in colour (ANSI codes); F9 steps the default text colour: white, green, amber |
+| Console | RS232 adapter | the daughter board's USB socket (CP2102) |
+| SD card | SD module | the daughter board's MicroSD slot |
+| Reset | F10 | F10, or KEY0 on the core board |
+| LED | none | core board D1 lights while the SD card is selected |
+| CPU speed | `CPU_DIV` ≥ 10 (up to 5 MHz) | `CPU_DIV` ≥ 24 (up to ~2 MHz); 50 = 1 MHz as usual |
+
+The text screen on VGA is 80 × 32 in 8 × 15 cells (the font's lines are shown twice), filling the 640 × 480 picture. OSI mode is 64 × 32, centred.
+
+## Colour
+
+The screen understands the standard ANSI colour codes, `ESC [` *n* `m`, with any number of *n*s separated by `;` (`ESC [ 1;33;44 m` is bright yellow on blue). Tera Term understands the same codes, so the serial terminal shows the same colours. Programs need nothing else: from BASIC, `PRINT CHR$(27);"[31mRED";CHR$(27);"[0m"`.
+
+| *n* | Effect |
+|---|---|
+| 0 | back to normal: default text colour, black background, not bright, not inverse |
+| 1 / 22 | bright on / off |
+| 7 / 27 | inverse on / off |
+| 30-37 | text colour: black, red, green, yellow, blue, magenta, cyan, white |
+| 90-97 | the same, bright |
+| 39 | text in the default colour (the one F9 picks) |
+| 40-47 | background colour (the same order) |
+| 49 | black background |
+
+Clearing (`ESC [ J`, `ESC [ K`, form feed, scrolling) fills with the current background colour. Each screen cell has a byte of colour beside its character (4 more M9K blocks, 34 of 66 in use). OSI mode ignores the colours. The 10CL006 build ignores the colour codes (its terminal is built with `COLOUR => false`, and it has no room for the colour memory).
+
+## Building
+
+1. Open `sbc65.qpf` in Quartus Prime Lite. **Project > Revisions**, pick `sbc65_c25` and press **Set Current**. (Pick `sbc65` to go back to the 10CL006 board.)
+2. Compile, and program `output_files/sbc65_c25.sof` with the USB-Blaster through the core board's 10-pin JTAG header.
+3. To make it permanent: File > Convert Programming Files > `.jic`, configuration device **EPCS64** (the board's Winbond W25Q64), flash loader **10CL025Y**, add `sbc65_c25.sof`, then program the `.jic`.
+4. Power the core board from its own 5 V socket. The daughter board takes its 3.3 V from the core board.
+
+## Connections
+
+The daughter board's **J2** socket takes the core board's **U7** header and **J3** takes **U8**, pin for pin. U7's pins 47-60 are not connected on the core board; on the daughter board they only go to the camera socket.
+
+Plug in: a VGA monitor, a USB cable to the PC (Tera Term at 19200 baud on the new COM port), and a MicroSD card made by hfe2sd as before.
+
+**PMOD J11** (the keyboard and the clock):
+
+| J11 pin | Signal | FPGA pin |
+|---|---|---|
+| 1 | PS/2 keyboard data | G1 |
+| 2 | PS/2 keyboard clock | D1 |
+| 3 | DS3231 SCL | B1 |
+| 4 | DS3231 SDA | C3 |
+| 5, 11 | GND | |
+| 6, 12 | 3.3 V | |
+
+Wire the DS3231 module's VCC to 3.3 V (J11 pin 6), as on the 10CL006 board. Wire the PS/2 keyboard the same way as on the 10CL006 board.
+
+## Pins
+
+All set in `sbc65_c25.qsf`. Core board pins are from QMTECH's own 10CL025 test projects; daughter board pins were traced from its schematic through the two headers.
+
+| Signal | FPGA pin | Header | Daughter board |
+|---|---|---|---|
+| clk50 | E2 | | 50 MHz oscillator |
+| key0_n | F3 | | core board KEY0 |
+| led_n | N9 | | core board LED D1 |
+| uart_txd | A3 | U7-15 | CP2102 RXD |
+| uart_rxd | B4 | U7-16 | CP2102 TXD |
+| sd_cs | P11 | U8-13 | MicroSD DAT3/CS |
+| sd_mosi | P9 | U8-12 | MicroSD CMD |
+| sd_clk | M10 | U8-11 | MicroSD CLK |
+| sd_miso | T12 | U8-10 | MicroSD DAT0 |
+| sd_cd | T11 | U8-8 | MicroSD card detect |
+| vga_hs_n | F15 | U8-44 | VGA pin 13 |
+| vga_vs_n | F16 | U8-43 | VGA pin 14 |
+| vga_r[0..4] | A11 A12 B11 A13 B12 | U8-60 58 59 56 57 | |
+| vga_g[0..5] | B13 A14 A15 B14 C15 B16 | U8-55 54 52 53 50 51 | |
+| vga_b[0..4] | C16 D14 C14 D15 D16 | U8-49 47 48 45 46 | |
+| ps2_data, ps2_clk | G1, D1 | U7-7, U7-9 | PMOD J11-1, J11-2 |
+| i2c_scl, i2c_sda | B1, C3 | U7-11, U7-13 | PMOD J11-3, J11-4 |
+| SDRAM | see `sbc65_c25.qsf` | | on the core board |
+
+The daughter board's other parts are not used and their pins are left as inputs: keys SW1-SW5 (R11, B10, A10, B9, A9), LEDs D1-D5 (B8, A8, E11, E10, E9; B8 and A8 are input-only clock pins), the 3-digit display, Ethernet, the camera socket and PMOD J10 (F8 A4 D6 B5 / A2 E6 C6 E7).
+
+## The SDRAM
+
+`sdram_ctl.vhd` gives every CPU cycle the same timetable: a read of the CPU's address before the mid-cycle strobe, the write (if any) after it, and one auto refresh. The SDRAM runs at 25 MHz (the board clock halved), so every SDRAM timing is met with tens of nanoseconds to spare, and each access opens and closes its own row. Only the low byte of each 16-bit word is used (16 MB of byte addresses; the SBC uses 128K of them).
+
+## Simulation
+
+`sim/run_c25.sh` runs:
+
+- `tb_sdram`: the controller on its own against `sim/sdram_model.vhd` (which checks the SDRAM's timing rules, the start-up sequence and the refresh rate, and gives `X` if data is read at the wrong moment): 6000 random reads and writes at 1 MHz and at 2 MHz, compared with a copy of the memory.
+- `tb_colour`: the terminal and the VGA screen on their own, with text in all the colours; one frame saved as `colour.ppm`.
+- `tb_c25`: the whole computer with the real ROM, the SD card model and the SDRAM model: the DOS session of `run_ramdisk.sh` (RAM disk), a fill and dump of main RAM, the VGA sync timing, and one VGA frame saved as `vga.pgm`.

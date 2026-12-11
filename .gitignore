@@ -9,3 +9,4 @@ simulation/
 __pycache__/
 sim/work/
 sim/*.cf
+sim/work25/

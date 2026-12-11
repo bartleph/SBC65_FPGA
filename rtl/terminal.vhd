@@ -15,6 +15,15 @@
 --   ESC [ 0K / 1K / 2K           clear to end / to start / whole line
 --   ESC [ 7m / 0m / 27m          inverse video on / off / off
 --   ESC c                        reset: clear screen, home, normal video
+-- With COLOUR => true (the VGA build) also the ANSI colours, any number of
+-- them in one ESC [ ... m:
+--   0 all normal   1 / 22 bright on / off   7 / 27 inverse on / off
+--   30-37 text colour   39 text in the default colour   90-97 bright text
+--   40-47 background    49 black background
+-- Each cell then has an attribute byte as well (ram_attr, written with the
+-- character): bit 7 = text in the default colour, bits 6-4 = background,
+-- bit 3 = bright, bits 2-0 = text colour (0 black 1 red 2 green 3 yellow
+-- 4 blue 5 magenta 6 cyan 7 white). Clearing uses the current background.
 -- Anything else is ignored. Scrolling is done in hardware (top_row), so it
 -- costs only the clearing of the new bottom line (128 clocks).
 -- Screen RAM is 4K: cell = row*128 + col (columns 80-127 are not shown).
@@ -24,6 +33,9 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
 entity terminal is
+  generic (
+    COLOUR   : boolean := false                     -- ANSI colours (ram_attr)
+  );
   port (
     clk      : in  std_logic;                       -- 50 MHz
     rst      : in  std_logic;
@@ -33,6 +45,7 @@ entity terminal is
     ram_we   : out std_logic;
     ram_addr : out std_logic_vector(11 downto 0);
     ram_din  : out std_logic_vector(7 downto 0);
+    ram_attr : out std_logic_vector(7 downto 0);    -- COLOUR: cell attribute
     -- to the VDU
     top_row  : out unsigned(4 downto 0);
     cur_row  : out unsigned(4 downto 0);
@@ -78,6 +91,37 @@ architecture rtl of terminal is
   signal addr_r   : std_logic_vector(11 downto 0) := (others => '0');
   signal din_r    : std_logic_vector(7 downto 0) := x"20";
 
+  -- colour (COLOUR only): the attribute written with each character, and
+  -- the one being built up while an ESC [ ... m is read
+  constant ATTR0  : std_logic_vector(7 downto 0) := "10000111";
+  signal attr     : std_logic_vector(7 downto 0) := ATTR0;
+  signal attr_n   : std_logic_vector(7 downto 0) := ATTR0;
+  signal inv_n    : std_logic := '0';
+  signal attr_r   : std_logic_vector(7 downto 0) := ATTR0;
+  signal pc       : unsigned(6 downto 0) := (others => '0');   -- this parameter
+
+  -- one SGR parameter applied to an attribute / inverse flag
+  procedure sgr (n : in unsigned(6 downto 0);
+                 a : inout std_logic_vector(7 downto 0); inv : inout std_logic) is
+    variable v : natural range 0 to 127;
+  begin
+    v := to_integer(n);
+    case v is
+      when 0        => a := ATTR0; inv := '0';
+      when 1        => a(3) := '1';
+      when 22       => a(3) := '0';
+      when 7        => inv := '1';
+      when 27       => inv := '0';
+      when 30 to 37 => a(7) := '0'; a(2 downto 0) := std_logic_vector(to_unsigned(v - 30, 3));
+      when 39       => a(7) := '1'; a(2 downto 0) := "111";
+      when 90 to 97 => a(7) := '0'; a(3) := '1';
+                       a(2 downto 0) := std_logic_vector(to_unsigned(v - 90, 3));
+      when 40 to 47 => a(6 downto 4) := std_logic_vector(to_unsigned(v - 40, 3));
+      when 49       => a(6 downto 4) := "000";
+      when others   => null;
+    end case;
+  end procedure;
+
   -- logical cell (row*128+col) -> physical screen RAM address
   function phys (cell : unsigned(11 downto 0); t : unsigned(4 downto 0))
     return std_logic_vector is
@@ -116,6 +160,7 @@ begin
   ram_we   <= we_r;
   ram_addr <= addr_r;
   ram_din  <= din_r;
+  ram_attr <= attr_r when COLOUR else ATTR0;
   top_row  <= top;
   cur_row  <= row;
   cur_col  <= col;
@@ -127,6 +172,8 @@ begin
     variable go     : boolean;
     variable nl     : boolean;          -- do a line feed
     variable put    : boolean;          -- write b at the cursor
+    variable na     : std_logic_vector(7 downto 0);
+    variable ni     : std_logic;
   begin
     if rising_edge(clk) then
       we_r <= '0';
@@ -165,6 +212,7 @@ begin
           we_r    <= '1';
           addr_r  <= phys(clr_ptr(11 downto 0), top);
           din_r   <= x"20";
+          attr_r  <= attr;
           clr_ptr <= clr_ptr + 1;
         end if;
 
@@ -212,10 +260,12 @@ begin
           when S_ESC =>
             if b = x"5B" then                          -- '['
               p1 <= (others => '0'); p2 <= (others => '0'); pidx <= '0';
+              pc <= (others => '0');
+              attr_n <= attr; inv_n <= inverse;
               state <= S_CSI;
             elsif b = x"63" then                       -- 'c' reset
               row <= (others => '0'); col <= (others => '0');
-              wrap_pend <= '0'; inverse <= '0';
+              wrap_pend <= '0'; inverse <= '0'; attr <= ATTR0;
               clr_ptr <= (others => '0'); clr_end <= to_unsigned(4096, 13);
               state <= S_CLEAR;
             else
@@ -230,8 +280,15 @@ begin
               else
                 p2 <= times10_plus(p2, unsigned(b(3 downto 0)));
               end if;
+              pc <= times10_plus(pc, unsigned(b(3 downto 0)));
             elsif b = x"3B" then                       -- ';'
               pidx <= '1';
+              if COLOUR then                           -- (used if it ends in m)
+                na := attr_n; ni := inv_n;
+                sgr(pc, na, ni);
+                attr_n <= na; inv_n <= ni;
+              end if;
+              pc <= (others => '0');
             elsif b >= x"40" and b <= x"7E" then       -- final byte
               state <= S_IDLE;
               wrap_pend <= '0';
@@ -269,7 +326,11 @@ begin
                     state <= S_CLEAR;
                   end if;
                 when x"6D" =>                                      -- m
-                  if p1 = 7 or p2 = 7 then
+                  if COLOUR then
+                    na := attr_n; ni := inv_n;
+                    sgr(pc, na, ni);
+                    attr <= na; inverse <= ni;
+                  elsif p1 = 7 or p2 = 7 then
                     inverse <= '1';
                   elsif p1 = 0 or p1 = 27 then
                     inverse <= '0';
@@ -298,6 +359,7 @@ begin
             we_r   <= '1';
             addr_r <= phys(row & col, top);
             din_r  <= (b(7) or inverse) & b(6 downto 0);
+            attr_r <= attr;
             if col >= last_col then
               wrap_pend <= '1';
             else
@@ -324,6 +386,7 @@ begin
         clr_ptr <= (others => '0'); clr_end <= to_unsigned(4096, 13);
         top <= (others => '0'); row <= (others => '0'); col <= (others => '0');
         wrap_pend <= '0'; inverse <= '0'; pend <= '0';
+        attr <= ATTR0;
         f_rd <= f_wr;
       end if;
     end if;
