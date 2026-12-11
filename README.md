@@ -2,6 +2,8 @@
 
 An OSI-style 65C02 single-board computer, running a ROM-resident OS-65D V3.3 DOS, rebuilt in a Cyclone 10 LP FPGA (10CL006YE144C8G core board) with external SRAM, a built-in composite-video terminal, a PS/2 keyboard and SD-card "disks".
 
+There is also a build for the QMTECH **10CL025** core board with its daughter board: SDRAM instead of the SRAM, VGA in colour instead of composite, USB serial and a MicroSD slot on the board. See [BOARD_10CL025.md](BOARD_10CL025.md).
+
 The blog about the project, CALC65, DB65 and WP65: **[blog.bartvoip.co.uk](https://blog.bartvoip.co.uk)**.
 
 - **CPU:** 65C02 at 1 MHz (50 MHz / `CPU_DIV`)
@@ -266,7 +268,11 @@ All set in `sbc65.qsf`.
 
 | Path | What |
 |---|---|
-| `sbc65.qpf` / `.qsf` / `.sdc` | Quartus Prime Lite project |
+| `sbc65.qpf` / `.qsf` / `.sdc` | Quartus Prime Lite project (revision `sbc65`, the 10CL006 board) |
+| `sbc65_c25.qsf` / `.sdc` | revision `sbc65_c25`: the QMTECH 10CL025 board ([BOARD_10CL025.md](BOARD_10CL025.md)) |
+| `rtl/sbc65_c25_top.vhd` | top level for the 10CL025 board (SDRAM, VGA) |
+| `rtl/sdram_ctl.vhd` | SDRAM controller for the 10CL025 board |
+| `rtl/vdu_vga.vhd` | 80×32 text display on VGA 640×480 with ANSI colours (10CL025 board) |
 | `rtl/sbc65_top.vhd` | top level: clocks, reset, decode, SRAM, ROM, bus |
 | `rtl/mem_blocks.vhd` | ROMs, screen RAM, font ROM (Quartus templates) |
 | `rtl/terminal.vhd` | on-screen terminal (VT100 subset, scrolling) |
@@ -293,7 +299,7 @@ All set in `sbc65.qsf`.
 | `asm65/` | ASM65 editor and 65C02 macro assembler: source, `ASM65.HEX`, guide, emulator tests (checked against ca65) |
 | `btools/` | BTOOLS: `!NUM`, `!AUTO`, `!VARS`, `!XREF` and `!TRACE` for BASIC: source, `BTOOLS.HEX`, guide, emulator tests (with the real BASIC) |
 | `games/invaders/` | Space Invaders for OSI mode: source (ca65 and OSI Assembler), `INVADERS.HEX` |
-| `sim/` | GHDL testbenches and run script |
+| `sim/` | GHDL testbenches and run scripts (`run_c25.sh` for the 10CL025 build, with an SDRAM model) |
 
 ## Building and running
 
