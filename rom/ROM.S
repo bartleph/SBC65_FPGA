@@ -6054,7 +6054,11 @@ CMD_PU:
 ; RE A|B|E|M - re-enter assembler, BASIC, EM or monitor
 CMD_RE:
         jsr GETCH                         ; $E95E  20 45 EA
+.if FPGA48
+        cmp #$FF                          ; FPGA: NO RE A (THE OLD ASSEMBLER IS GONE)
+.else
         cmp #$41                          ; $E961  C9 41
+.endif
         bne L_E968                        ; $E963  D0 03
         jmp $2C04                         ; $E965  4C 04 2C
 L_E968:
@@ -6062,7 +6066,11 @@ L_E968:
         bne L_E96F                        ; $E96A  D0 03
         jmp $2C0B                         ; $E96C  4C 0B 2C
 L_E96F:
+.if FPGA48
+        cmp #$FF                          ; FPGA: NO RE E (EM IS GONE)
+.else
         cmp #$45                          ; $E96F  C9 45
+.endif
         bne L_E976                        ; $E971  D0 03
         jmp $2C12                         ; $E973  4C 12 2C
 L_E976:
@@ -6399,8 +6407,10 @@ D_EB83 = CMDTAB + 2
         .word CMD_CA-1
         .byte "DI"                        ; $EB8D
         .word $D003-1
+.if !FPGA48
         .byte "EM"                        ; $EB91
         .word CMD_EM-1
+.endif
         .byte "EX"                        ; $EB95
         .word CMD_EX-1
         .byte "GO"                        ; $EB99
@@ -6430,6 +6440,9 @@ D_EB83 = CMDTAB + 2
         .byte "PX"                        ; $EBC9
         .word CMD_PX-1
         .byte 0                   ; end of table; $EBCD
+.if FPGA48
+        .byte 0,0,0,0                     ; (FPGA: NO EM - THE OLD EXTENDED MONITOR IS
+.endif                                    ;  NOT ON THE SD DISKS)
         .byte $00,$00,$00,$00             ; $EBCE
 L_EBD2:
         lda #$04                          ; $EBD2  A9 04
@@ -7129,21 +7142,37 @@ CMD_BA:
 
 ; AS - load and start the assembler
 CMD_AS:
+.if FPGA48
+        ldx #ASMCMDE-ASMCMD-1             ; $F0B3  FPGA: AS RUNS "MR ASM65.APP";
+@c:     lda ASMCMD,x                      ;        THE OLD OSI ASSEMBLER IS NOT
+        sta MNDIAL,x                      ;        ON THE SD DISKS
+        dex
+        bpl @c
+        jmp MNGO
+        .res 1, $EA
+.else
         lda #$07                          ; $F0B3  A9 07
         jsr LOADSYS                       ; $F0B5  20 6C E8
         lda #$8F                          ; $F0B8  A9 8F
         ldy #$F6                          ; $F0BA  A0 F6
         jsr PATCH                         ; $F0BC  20 5D F0
         jmp $1300                         ; $F0BF  4C 00 13
+.endif
 
 ; EM - load the extended monitor
 CMD_EM:
+.if FPGA48
+ASMCMD: .byte "MR ASM65.APP",$0D            ; $F0C2  FPGA: NO EM; AS RUNS THIS
+ASMCMDE:
+        .res 2, $FF
+.else
         lda #$07                          ; $F0C2  A9 07
         jsr LOADSYS                       ; $F0C4  20 6C E8
         lda #$8F                          ; $F0C7  A9 8F
         ldy #$F6                          ; $F0C9  A0 F6
         jsr PATCH                         ; $F0CB  20 5D F0
         jmp $1700                         ; $F0CE  4C 00 17
+.endif
         .byte $80                         ; $F0D1
 L_F0D2:
         jsr SKIPAR                        ; $F0D2  20 21 E8

@@ -262,6 +262,10 @@ MNRUN:  lda #<MNDIAL
         lda #$28
         sta CMDLEN
         rts
+.if FPGA48
+MNGO:   jsr MNRUN           ; RUN THE COMMAND ALREADY IN CMDBUF (FOR AS)
+        jmp DOCMD
+.endif
 MNSTRS:
 MNSEA:  .byte "SE A",$0D
 MNMLM:  .byte "ML MENU",$0D
