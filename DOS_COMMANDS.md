@@ -14,9 +14,9 @@ How to read the table:
 | Command | What it does |
 |---|---|
 | `BA` | Start BASIC |
-| `AS` | Start the Assembler |
-| `EM` | Start the Extended Monitor |
-| `RE A` / `RE B` / `RE E` / `RE M` | Go back into the Assembler / BASIC / EM / the monitor without reloading it |
+| `AS` | Start ASM65 (the same as `MR ASM65.APP`, from the current drive; `ERR #C` if it isn't there). On the real SBC, `AS` still loads the old OSI Assembler from the disk |
+| `EM` | Real SBC only: start the Extended Monitor (the FPGA ROM has no `EM`; it gives `ERR #7`) |
+| `RE B` / `RE M` | Go back into BASIC / the monitor without reloading it. `RE A` (the old Assembler) and `RE E` (EM) are on the real SBC only; the FPGA ROM gives `ERR #7` |
 | `FT` | Start Forth from the ROM at `$A000` |
 | `GO mmmm` | Run code at `mmmm` (the program can return to DOS with RTS) |
 | `LO name` / `LO tt` | Load a file, or the file at track `tt`, into the workspace |
