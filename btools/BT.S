@@ -6,6 +6,9 @@
 ;*   !VARS                 VARIABLES AND THEIR VALUES, AND ARRAYS      *
 ;*   !XREF                 EVERY VARIABLE, AND THE LINES THAT USE IT   *
 ;*   !TRACE [ON|STEP|OFF]  SHOW EACH LINE NUMBER AS THE PROGRAM RUNS   *
+;*   !PEN N  !PAPER N      TEXT COLOUR 0-15 (8-15 BRIGHT), BACKGROUND  *
+;*   !NORMAL               0-7: BLACK RED GREEN YELLOW BLUE MAGENTA    *
+;*                         CYAN WHITE.  !NORMAL: BACK TO NORMAL        *
 ;*                                                                     *
 ;* LOAD IT WITH !MR BTOOLS (OR MR BTOOLS AT THE DOS PROMPT). IT LIVES  *
 ;* AT $B000-$BFFF AND TAKES THAT 4K FROM BASIC. THE ROM PASSES DOS     *
@@ -121,6 +124,12 @@ WORDS:  .byte "NUM",0
         .word CXREF-1
         .byte "TRACE",0
         .word CTRACE-1
+        .byte "PEN",0
+        .word CPEN-1
+        .byte "PAPER",0
+        .word CPAPER-1
+        .byte "NORMAL",0
+        .word CNORM-1
         .byte 0
 
 ; ---- READING THE COMMAND LINE ----
@@ -309,7 +318,7 @@ INSTALL:
         sta MEMSIZ+1
         sta FRETOP+1
 @msg:   jsr PRINT
-        .byte "BTOOLS: !NUM !AUTO !VARS !XREF !TRACE",$0D,$0A,0
+        .byte "BTOOLS: !NUM !AUTO !VARS !XREF !TRACE !PEN !PAPER !NORMAL",$0D,$0A,0
         rts
 MAGIC:  .byte "BT65"
 
@@ -1558,17 +1567,66 @@ TRDEC:  lda AT
         bra @p
 @r:     stz AQN
         rts
+;=====================================================================
+; !PEN N, !PAPER N, !NORMAL (NOT !INK: "IN" IS THE DOS INIT COMMAND) - COLOURS ON THE VGA SCREEN AND TERA TERM
+; (ANSI CODES: ESC [ ... m)
+;=====================================================================
+CPEN:   jsr CNUM16              ; 0-15
+        cmp #16
+        bcs BADN
+        jsr CSI
+        lda NUM
+        cmp #8
+        bcc @n
+        jsr PRINT
+        .byte "1;3",0           ; 8-15: BRIGHT
+        lda NUM
+        sec
+        sbc #8
+        bra CDIG
+@n:     jsr PRINT
+        .byte "22;3",0          ; 0-7: NOT BRIGHT
+        lda NUM
+        bra CDIG
+CPAPER: jsr CNUM16              ; 0-7
+        cmp #8
+        bcs BADN
+        jsr CSI
+        lda #'4'
+        jsr OUTCH
+        lda NUM
+        bra CDIG
+CNORM:  jsr CSI
+        lda #0
+CDIG:   ora #'0'                ; THE LAST DIGIT, THEN m
+        jsr OUTCH
+        lda #'m'
+        jmp OUTCH
+CSI:    lda #$1B
+        jsr OUTCH
+        lda #'['
+        jmp OUTCH
+; THE NUMBER AFTER THE COMMAND INTO A (ERR #8 IF NONE OR OVER 255)
+CNUM16: jsr GETNUM
+        bcc BADN
+        lda NUM+1
+        bne BADN
+        lda NUM
+        rts
+BADN:   lda #8
+        jmp ERROR
+
 TSTEP:  .byte 0
 TLAST:  .res 2
 ANUM2:  .res 2
 
 ENDCODE:
-        .assert * <= $BD00, error, "CODE PAST $BCFF (MS B000 BCFF SAVES IT)"
+        .assert * <= $BE00, error, "CODE PAST $BDFF (MS B000 BDFF SAVES IT)"
 NA:     .res MAXN               ; THE NAME TABLE: 1ST LETTERS,
 NB:     .res MAXN               ; 2ND LETTERS,
 NK:     .res MAXN               ; KINDS
-        .assert * <= $BF00, error, "TOO BIG"
-        .res $BF00-*
+        .assert * <= $BFF0, error, "TOO BIG"
+        .assert NA + 256 <= $BFF0, error, "NO ROOM FOR ZD"
 ZD      = NA                    ; OUR ZERO PAGE WHILE BASIC'S IS IN
                                 ; (SHARES THE NAME TABLE: !VARS ONLY)
         .res $BFF0-*

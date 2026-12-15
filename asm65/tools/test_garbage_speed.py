@@ -4,7 +4,7 @@ from emu import DB
 for seed in (1,2,3):
     random.seed(seed)
     c=DB(binf='../ASM.BIN',lbl='../ASM.lbl')
-    for a in list(range(0x30,0xB0))+list(range(0x200,0x1300))+list(range(0x85E0,0xC000)): c.mem[a]=random.randrange(256)
+    for a in list(range(0x30,0xB0))+list(range(0x200,0x1300))+list(range(0x86E0,0xC000)): c.mem[a]=random.randrange(256)
     c.run(); print(seed, msg(c))
 # speed: cycles to assemble the 4-part Invaders
 src=[re.sub(r'^\s*\d+ ','',l.rstrip('\n')) for l in open('../../games/invaders/INVADERS.ASM')]

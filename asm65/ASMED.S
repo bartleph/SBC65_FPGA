@@ -565,9 +565,11 @@ DRAWROW:
         bne @other
         jsr DRAWCUR1        ; THE CURSOR'S ROW: FROM LBUF
         jmp NXTLINE
-@other: jsr INBLK
+@other: jsr COLRST
+        jsr INBLK
         bcs @n
         jsr REVON
+        stz CENA            ; (NO COLOURS IN THE BLOCK)
 @n:     lda #<ROWBUF
         sta GP2
         lda #>ROWBUF
@@ -578,6 +580,7 @@ DRAWROW:
 @o:     cpx XLEN
         beq @e
         lda ROWBUF,x
+        jsr COLCH
         jsr OUTC
         inx
         bra @o
@@ -603,6 +606,133 @@ INBLK:  lda BLKON
         rts
 @no:    sec
         rts
+;---------------------------------------------------------------------
+; THE SOURCE IN COLOUR (ANSI CODES): LABELS YELLOW, OPCODES CYAN,
+; DIRECTIVES MAGENTA, OPERANDS NORMAL, STRINGS GREEN, COMMENTS DARK GREEN.
+; COLRST AT THE START OF EACH ROW, THEN COLCH BEFORE EACH CHARACTER IS
+; PRINTED (A, X AND Y ARE KEPT). A CODE IS SENT ONLY WHEN THE COLOUR
+; CHANGES (THE ROW STARTS AND ENDS IN NORMAL COLOURS).
+;---------------------------------------------------------------------
+        .bss
+CENA:   .res 1              ; COLOURS FOR THIS ROW
+CST:    .res 1              ; WHERE WE ARE IN THE LINE (C_...)
+CQS:    .res 1              ; THE QUOTE THAT OPENED A STRING
+CLAST:  .res 1              ; THE COLOUR SENT LAST
+        .code
+C_LAB   = 0                 ; THE LABEL
+C_GAP1  = 1                 ; SPACES AFTER IT
+C_OPC   = 2                 ; THE OPCODE
+C_DIR   = 3                 ; A DIRECTIVE (.BYTE ...)
+C_GAP2  = 4
+C_OPR   = 5                 ; THE OPERAND
+C_STR   = 6                 ; IN A STRING
+C_COM   = 7                 ; A COMMENT
+; THE COLOUR OF EACH: BIT 7 = BRIGHT, BITS 0-2 = COLOUR, $FF = NORMAL
+CTAB:   .byte $83, $FF, $86, $85, $FF, $FF, $82, $02
+COLRST: lda COLDEF
+        sta CENA
+        stz CST             ; (C_LAB)
+        lda #$FF
+        sta CLAST
+        rts
+; WHAT CHARACTER A MAKES OF CST (NOTHING IS PRINTED; A, X, Y KEPT)
+CLASS:  phx
+        pha
+        lda CST             ; (BIT 7: A STRING HAS JUST CLOSED)
+        and #$7F
+        tax
+        pla
+        pha
+        cpx #C_STR
+        bcs @in             ; IN A STRING OR A COMMENT
+        cmp #';'
+        beq @com
+        cpx #C_OPR
+        beq @opr
+        cmp #' '
+        beq @sp
+        cpx #C_GAP1         ; NOT A SPACE: OUT OF A GAP
+        beq @op
+        cpx #C_GAP2
+        bne @x
+        ldx #C_OPR
+@opr:   cmp #$27            ; ' OR " STARTS A STRING
+        beq @q
+        cmp #'"'
+        bne @x
+@q:     sta CQS
+        ldx #C_STR
+        bra @x
+@op:    ldx #C_OPC
+        cmp #'.'
+        bne @x
+        ldx #C_DIR
+        bra @x
+@sp:    cpx #C_LAB          ; A SPACE ENDS THE LABEL / THE OPCODE
+        beq @g1
+        cpx #C_OPC
+        beq @g2
+        cpx #C_DIR
+        bne @x
+@g2:    ldx #C_GAP2
+        bra @x
+@com:   ldx #C_COM
+        bra @x
+@g1:    ldx #C_GAP1
+        bra @x
+@in:    cpx #C_STR          ; THE CLOSING QUOTE: BACK TO THE OPERAND
+        bne @x              ;  AFTER THIS CHARACTER
+        cmp CQS
+        bne @x
+        ldx #C_OPR | $80
+@x:     stx CST
+        pla
+        plx
+        rts
+; CLASS, THEN THE COLOUR FOR CHARACTER A IF IT HAS CHANGED
+COLCH:  jsr CLASS
+        pha
+        lda CENA
+        beq @p              ; (COLOURS OFF)
+        pla
+        pha
+        cmp #' '            ; (A SPACE SHOWS NO COLOUR)
+        beq @p
+        phx
+        lda CST
+        bpl @i
+        lda #C_STR          ; (THE CLOSING QUOTE)
+@i:     tax
+        lda CTAB,x
+        cmp CLAST
+        beq @s
+        sta CLAST
+        tax
+        jsr ESCB            ; ESC [ 0 ; [1 ;] 3 n m   OR  ESC [ 0 m
+        lda #'0'
+        jsr OUTC
+        cpx #$FF
+        beq @m
+        lda #';'
+        jsr OUTC
+        txa
+        bpl @d
+        lda #'1'
+        jsr OUTC
+        lda #';'
+        jsr OUTC
+@d:     lda #'3'
+        jsr OUTC
+        txa
+        and #7
+        ora #'0'
+        jsr OUTC
+@m:     lda #'m'
+        jsr OUTC
+@s:     plx
+@p:     pla
+        rts
+
 ; REDRAW THE CURSOR'S ROW
 DRAWCUR:
         lda CROW
@@ -618,14 +748,26 @@ DRAWCUR1:
         lda CX
         jsr HOFFOF
         sta HOFF
+        jsr COLRST
         jsr INBLK
         bcs @n
         jsr REVON
-@n:     ldx HOFF
+        stz CENA            ; (NO COLOURS IN THE BLOCK)
+@n:     ldx #0              ; (THE COLOURS OF ANY PART SCROLLED OFF)
+@h:     cpx HOFF
+        bcs @h2
+        cpx LLEN
+        bcs @h2
+        lda LBUF,x
+        jsr CLASS
+        inx
+        bra @h
+@h2:    ldx HOFF
         ldy #SW-1
 @o:     cpx LLEN
         bcs @e
         lda LBUF,x
+        jsr COLCH
         jsr OUTC
         inx
         dey
@@ -1619,6 +1761,8 @@ KKT:    .byte 'B'
         .word K_KG
         .byte 'Z'
         .word K_KZ
+        .byte 'O'
+        .word K_KO
         .byte 'N'
         .word K_KN
         .byte 'D'
@@ -2056,6 +2200,13 @@ K_KZ:   lda NLINES
         jmp MAIN
 M_LINES: .byte "SCREEN LINES CHANGED (24 OR 32)",0
 
+; ---- ^KO: THE SOURCE IN COLOUR, ON / OFF ---------------------------------------
+K_KO:   lda COLDEF
+        eor #1
+        sta COLDEF
+        jsr FULLSCR
+        jmp MAIN
+
 ; ---- ^KN: A NEW, EMPTY SOURCE -------------------------------------------------
 K_KN:   jsr SURELOSE
         bcs @r
@@ -2238,6 +2389,6 @@ HELPT:  .byte "ASM65 - EDITOR AND 65C02 MACRO ASSEMBLER",CR,CR
         .byte $9E,"^KD  A DOS COMMAND (MO, DE, RN...)",CR,CR
         .byte "ASSEMBLING",CR
         .byte " ^KA  ASSEMBLE: M INTO MEMORY, D TO A DISK FILE, L LISTING",CR
-        .byte " ^KG  RUN THE CODE (JSR; AN RTS COMES BACK HERE)",CR
-        .byte " ^KZ  24 OR 32 SCREEN LINES",$83,"^KX  QUIT TO THE DOS",CR,CR
+        .byte " ^KG  RUN THE CODE (AN RTS COMES BACK)",CR
+        .byte " ^KZ  24/32 LINES",$83,"^KO  COLOUR",$83,"^KX  QUIT TO THE DOS",CR,CR
         .byte "PRESS A KEY",0

@@ -17,9 +17,11 @@ A dBASE II style database for the SBC65 FPGA computer (48K RAM) running the OS-6
 
 1. At the DOS prompt, type `HL` and send `DB65.HEX`. HL finishes by itself.
 2. Type `GO 3B00`.
-3. Save it to disk once with `MS 3B00 83FF DB65` (10 tracks). After that, `MR DB65` loads and starts it.
+3. Save it to disk once with `MS 3B00 85FF DB65` (10 tracks). After that, `MR DB65` loads and starts it.
 
 The screen starts at 24 lines. For the FPGA's own 80 × 32 screen use `SET LINES 32`, then save the program again so it starts that way. (The setting is the byte at `$3B03`.)
+
+**Colour:** the dot prompt is green, `***` messages bright red, titles white on blue, field names bright cyan, and the form's fields and BROWSE's current record black on cyan. The colours are ANSI codes, for the 10CL025 board's VGA screen and Tera Term. `SET COLOUR OFF` turns them off; save DB65 again to keep the setting (the byte at `$3B04`).
 
 ## A first session
 
@@ -70,6 +72,7 @@ Commands can be cut to their first four letters: `DISP` for `DISPLAY`, `REPL` fo
 | `DIR [B:]` | The directory of the default drive, or of the drive given (the DOS `DI`). |
 | `SET DEFAULT TO B` | The drive for file names without one (A–P). |
 | `SET LINES n` | Screen lines (12–60). |
+| `SET COLOUR ON` / `OFF` | Colours on or off. |
 | `HELP` | A summary of the commands. |
 | `QUIT` | Back to the DOS. |
 
@@ -158,8 +161,8 @@ Changes are written back after every command, so the file on disk is always up t
 
 | Address | What |
 |---|---|
-| `$3B00-$83F0` | The program (`MS 3B00 83FF` saves it) |
-| `$83F1-$8B3B` | Its variables |
+| `$3B00-$8524` | The program (`MS 3B00 85FF` saves it) |
+| `$8525-$8C82` | Its variables |
 | `$9000-$9FFF` | Two track buffers |
 | `$A000` | File header |
 | `$A200` | Record |

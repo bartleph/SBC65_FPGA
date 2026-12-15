@@ -78,6 +78,7 @@ When you type a line, Backspace rubs out and ESC cancels. Numbers are in hex, an
 - **A program that never stops** (an endless loop with no breakpoint in it) can only be stopped with F10, which resets the computer.
 - **The stack:** the DOS starts programs with the stack pointer at about `$26`, so your program and BUG65 share a small stack. That's plenty for most programs, but very deeply nested code could run out.
 - **Zero page:** BUG65 borrows bytes `$50`-`$57` while it's stopped. It puts your program's values back every time the program runs, and when you quit.
+- **Colour:** the line at the PC is yellow, a line with a breakpoint red, and the registers and flags that the last step (or `G`) changed are red. The colours are ANSI codes, for the 10CL025 board's VGA screen and Tera Term; the 10CL006 board's screen ignores them.
 - **Screen:** BUG65 uses 64 columns, so it works in the normal terminal and in OSI mode. Each step redraws the screen, which takes about half a second at 19200 baud.
 
 ## Building

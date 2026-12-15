@@ -217,7 +217,12 @@ CLS:    jsr ESCB
 CLEOL:  jsr ESCB
         lda #'K'
         jmp OUTC
-REVON:  jsr ESCB
+REVON:  lda COLDEF          ; THE STATUS ROW, QUESTIONS, MESSAGES:
+        beq @m              ;  WHITE ON BLUE, OR REVERSE
+        jsr PRS
+        .byte $1B,"[0;1;37;44m",0
+        rts
+@m:     jsr ESCB
         lda #'7'
         jsr OUTC
         lda #'m'

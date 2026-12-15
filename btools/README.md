@@ -1,6 +1,6 @@
 # BTOOLS - BASIC tools
 
-BTOOLS adds five commands to OS-65D BASIC on the FPGA computer:
+BTOOLS adds eight commands to OS-65D BASIC on the FPGA computer:
 
 | Command | What it does |
 |---|---|
@@ -9,17 +9,20 @@ BTOOLS adds five commands to OS-65D BASIC on the FPGA computer:
 | `!VARS` | The variables and their values, then the arrays and their sizes |
 | `!XREF` | Every variable, array and `FN`, with the lines that use it |
 | `!TRACE [ON\|STEP\|OFF]` | Show each line number, `[10]`, as the program runs; `STEP` waits for a key at each line |
+| `!PEN n` | Text colour `n`: 0 black, 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white; 8-15 the same, bright |
+| `!PAPER n` | Background colour `n` (0-7) |
+| `!NORMAL` | Normal colours again |
 
 They are typed in BASIC's direct mode, like `!DIR`. ESC or Ctrl-C stops a long `!VARS` or `!XREF` listing, and the space bar pauses it.
 
 ## Loading it
 
 1. At the DOS prompt, type `HL` and send `BTOOLS.HEX` from the terminal, as for the other programs.
-2. Save it once: `MS B000 BCFF BTOOLS`.
+2. Save it once: `MS B000 BDFF BTOOLS`.
 3. From then on, type `!MR BTOOLS` in BASIC (or `MR BTOOLS` at the DOS prompt) before you start work. It prints:
 
 ```
-BTOOLS: !NUM !AUTO !VARS !XREF !TRACE
+BTOOLS: !NUM !AUTO !VARS !XREF !TRACE !PEN !PAPER !NORMAL
 ```
 
 Load it before you `RUN` anything: loading it throws away BASIC's strings.
@@ -96,13 +99,17 @@ While a DOS command runs from BASIC, BASIC's zero page is kept at `$2F79`. BTOOL
 
 These addresses are those of the OS-65D 3.3 9-digit BASIC that the ROM's `BA` loads.
 
+### !PEN, !PAPER, !NORMAL
+
+They send the ANSI colour codes (`ESC [ ... m`) to the console, for the 10CL025 board's VGA screen and Tera Term. Like all the `!` commands they are typed in direct mode; in a program use `DISK!"PEN 9"`, or print the codes yourself (`PRINT CHR$(27);CHR$(91);"31m"`). The 10CL006 board's screen ignores them. A number that is missing or too big gives `ERR #8`. The text colour is `!PEN`, not `!INK`: the DOS would take `!INK` as its `IN` (initialise) command.
+
 ## Files
 
 | File | |
 |---|---|
 | `BT.S` | The source (ca65) |
 | `build.sh` | Builds `BT.BIN` and `BTOOLS.HEX` |
-| `BTOOLS.HEX` | `$B000-$BCFF`, for `HL` |
+| `BTOOLS.HEX` | `$B000-$BDFF`, for `HL` |
 | `tools/emu.py` | py65 with the real ROM and BASIC, the console and the RAM disk |
 | `tools/test_btools.py` | The tests: each command (`!TRACE STEP` too), `INPUT` under `!AUTO`, warnings, and renumbering `basic/HANGMAN_FPGA.BAS` with every reference checked |
 

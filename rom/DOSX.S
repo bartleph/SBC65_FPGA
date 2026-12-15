@@ -901,9 +901,14 @@ DIX:    ldy CMDPOS
         jmp ::DIDRV         ; DI B / DI B: (IN THE ROM AT $E55D), ELSE DIOLD
 DISORT: lda DPAGE
         sta SAVPG
+.if ::FPGA48
+        jsr ::CDIHEAD       ; THE HEADING IN COLOUR (KEEPS THE SAME
+        .res 17, $EA        ;  20 BYTES, SO NOTHING AFTER IT MOVES)
+.else
         jsr PRINT           ; (THE SAME 20 BYTES AS BEFORE, SO
         .byte $0A,"   DIRECTORY",0  ;  NOTHING AFTER IT MOVES)
         jsr DILET
+.endif
         jsr LDDIR
         ldx #0              ; LIST THE USED ENTRIES
         ldy #0

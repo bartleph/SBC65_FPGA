@@ -449,8 +449,7 @@ LSTART: stz LNB
 LSETADR:
         lda LHAS
         bne @r
-        lda #1
-        sta LHAS
+        inc LHAS            ; (0 -> 1)
 @r:     rts
 LSETVAL:
         lda #2
@@ -514,9 +513,8 @@ LEND:   lda PASS
 @sp:    cpx #3              ; PAD TO 3
         bcs @more
         phx
-        jsr SPACE
-        jsr SPACE
-        jsr SPACE
+        lda #3
+        jsr SPACES
         plx
         inx
         bra @sp
@@ -539,15 +537,18 @@ LEND:   lda PASS
         jsr SPACES
 @src0:  jsr SPACE
 @src:   jsr SPACE
+        jsr COLRST          ; (IN COLOUR, AS IN THE EDITOR)
         ldx #0              ; THE SOURCE (TO 79 COLUMNS)
 @s:     lda ALB,x
         beq @e
         cpx #SW-1-22
         bcs @e
+        jsr COLCH
         jsr OUTC
         inx
         bra @s
-@e:     jsr CRLF
+@e:     jsr REVOFF          ; (NORMAL COLOURS AGAIN)
+        jsr CRLF
         jmp LPAGE
 LMARK:  .byte " I+"
 PRNUM2: ldx #0

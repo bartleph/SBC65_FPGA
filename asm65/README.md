@@ -16,7 +16,7 @@ It works on any 80-column VT100 terminal: the built-in screen, Tera Term or PuTT
 ## Loading and starting it
 
 1. At the DOS prompt, type `HL` and send `ASM65.HEX`.
-2. Save it with `MS 3B00 85DF ASM65`.
+2. Save it with `MS 3B00 86DF ASM65`.
 3. From then on, `MR ASM65` starts it.
 
 For the start-up menu, a line like this in your `MENU` file adds it (key C, file on drive A):
@@ -58,11 +58,14 @@ The source fills the screen. The second line from the bottom shows the file name
 | `^K A` | Assemble: `M` into memory, `D` to a disk file, `L` a listing |
 | `^K G` | Run the code |
 | `^K Z` | 24 or 32 screen lines |
+| `^K O` | Colour on / off |
 | `^K X` | Quit to the DOS (it asks first if the source hasn't been saved) |
 
 File names can start with a drive, `B:MYPROG`. Without one, the drive of the last file is used.
 
-The screen starts at 24 lines. For the FPGA's own 80 × 32 screen, press `^K Z`, quit with `^K X`, and save the program again with `MS 3B00 85DF ASM65` so that it always starts with 32. (The setting is the byte at `$3B03`.)
+The screen starts at 24 lines. For the FPGA's own 80 × 32 screen, press `^K Z`, quit with `^K X`, and save the program again with `MS 3B00 86DF ASM65` so that it always starts with 32. (The setting is the byte at `$3B03`.)
+
+**Colour:** the source is shown in colour: labels yellow, opcodes cyan, directives (`.BYTE` ...) magenta, operands normal, strings and `'A'` constants green, and comments dark green. The colours are ANSI codes, so they show on the 10CL025 board's VGA screen and in Tera Term. A code is only sent where the colour changes, but a full redraw still has a little more to send at 19200 baud. `^K O` turns colour off (on the 10CL006 board's screen, which ignores the codes, it makes redrawing a little quicker). To keep it off, quit and save ASM65 again, as for `^K Z` (the setting is the byte at `$3B04`: 1 on, 0 off). Lines in a marked block are shown without colours.
 
 Keys that arrive while ASM65 is busy updating the screen are kept (up to 16), so holding down an arrow key is safe. If you paste a lot of text in from Tera Term, set a delay in its serial port settings, say 5 ms a character and 50 ms a line, or some of it may be lost.
 
@@ -202,9 +205,9 @@ If there is an error, the assembly stops, and the cursor goes to the line with t
 | `$0200`-`$0AFF` | ASM65's variables |
 | `$0B00`-`$12FF` | One track of a file (and the directory) |
 | `$1300`-`$21FF` | Free for your code |
-| `$3B00`-`$85DF` | ASM65 |
-| `$85E0`-`$85FF` | The source's header (so it is kept while you are away) |
-| `$8600`-`$BFFF` | The source (up from `$8600`), and the symbols and macros (down from `$BFFF`). About 14K in all. |
+| `$3B00`-`$86DF` | ASM65 |
+| `$86E0`-`$86FF` | The source's header (so it is kept while you are away) |
+| `$8700`-`$BFFF` | The source (up from `$8700`), and the symbols and macros (down from `$BFFF`). About 14K in all. |
 | `$30`-`$AF` | Zero page, saved at the start and put back at the end (and while `^K G` runs your code) |
 
 The source is kept as AS keeps it, with runs of the same character packed (a run of spaces takes 2 bytes), so the indenting costs little. A bigger program should be split into include files.

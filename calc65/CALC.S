@@ -43,6 +43,7 @@ K_LF    = $83
         .code
         jmp START
 NLDEF:  .byte 24            ; $4003: SCREEN LINES AT START (/G L SETS IT)
+COLDEF: .byte 1             ; $4004: 1 = IN COLOUR (/G C SETS IT)
 
 ; KP: A KEY IN?  KEEP IT (IN LONG LOOPS THAT DON'T PRINT; A IS LOST)
 .macro  KP
@@ -426,6 +427,45 @@ REVOFF: jsr ESCB
         lda #'m'
         jmp OUTC
 
+; ---- COLOURS (ANSI CODES, FOR THE VGA SCREEN AND TERA TERM) ---------
+; SETCOL: COLOUR A (K_...), IF COLOURS ARE ON (COLDEF). X AND Y KEPT.
+K_NORM  = 0                 ; NORMAL
+K_TEXT  = 1                 ; TEXT CELLS: BRIGHT CYAN
+K_NEG   = 2                 ; NEGATIVE NUMBERS AND ERROR: BRIGHT RED
+K_ROWN  = 3                 ; ROW NUMBERS: CYAN
+K_HEAD  = 4                 ; COLUMN LETTERS: WHITE ON BLUE
+SETCOL: pha
+        lda COLDEF
+        beq @x
+        phx
+        jsr ESCB
+        tsx                 ; (A, UNDER X ON THE STACK)
+        lda $0102,x
+        tax
+        lda COLOFS,x
+        tax
+@l:     lda COLSTR,x
+        beq @m
+        jsr OUTC
+        inx
+        bra @l
+@m:     lda #'m'
+        jsr OUTC
+        plx
+@x:     pla
+        rts
+COLSTR: .byte "0",0
+        .byte "0;96",0
+        .byte "0;91",0
+        .byte "0;36",0
+        .byte "0;1;37;44",0
+COLOFS: .byte 0, 2, 7, 12, 17
+; THE COLUMN LETTERS: WHITE ON BLUE, OR REVERSE WITHOUT COLOURS
+HEADON: lda COLDEF
+        beq REVON
+        lda #K_HEAD
+        jmp SETCOL
+
 ; CURSOR TO LINE X, COLUMN Y (BOTH 1-BASED)
 GOTO:   phy
         phx
@@ -641,7 +681,7 @@ REDRAW: jsr SETVIEW
 HEADER: ldx #1
         ldy #1
         jsr GOTO
-        jsr REVON
+        jsr HEADON
         jsr PRS
         .byte "    ",0
         stz U1
@@ -695,6 +735,9 @@ DRAWROW:
         stz PEND
         stz SPILL
         stz INREV
+        lda #K_ROWN         ; (THE ROW NUMBER IN CYAN)
+        sta CURK
+        jsr SETCOL
         lda U2              ; ROW NUMBER, RIGHT-ALIGNED IN 3
         inc a
         cmp #100
@@ -718,7 +761,14 @@ DRAWROW:
         adc U1
         sta U4              ; SHEET COLUMN
         jsr CELLTXT         ; -> DBUF, COLW[U4] CHARACTERS
-        lda U4
+        lda CKIND           ; ITS COLOUR, IF NOT THE ONE ALREADY SET
+        cmp CURK
+        beq @kc
+        sta CURK
+        jsr FLUSH
+        lda CURK
+        jsr SETCOL
+@kc:    lda U4
         cmp CCOL
         bne @nc
         lda U2
@@ -743,14 +793,25 @@ DRAWROW:
         beq @nx
         stz INREV
         jsr REVOFF
+        stz CURK            ; (REVOFF: NORMAL COLOURS)
 @nx:    inc U1
         lda U1
         cmp VCN
         bne @col
-        jmp CLEOL
+        jsr FLUSH
+        lda CURK            ; NORMAL AGAIN AT THE END OF THE ROW
+        beq @e
+        lda #K_NORM
+        jsr SETCOL
+@e:     jmp CLEOL
+        .bss
+CURK:   .res 1              ; THE COLOUR SET NOW (K_...)
+CKIND:  .res 1              ; THE CELL'S COLOUR (FROM CELLTXT)
+        .code
 
 ; THE TEXT FOR CELL U4 IN ROW U2, PADDED TO ITS WIDTH, IN DBUF
 CELLTXT:
+        stz CKIND           ; (EMPTY: NORMAL)
         ldx U4
         lda COLW,x
         sta U3
@@ -765,6 +826,8 @@ CELLTXT:
         bcc @have
         lda SPILL           ; EMPTY: SHOW SPILLED TEXT FROM THE LEFT
         beq @r
+        lda #K_TEXT
+        sta CKIND
         ldy #0
 @sp:    lda (SPP),y
         beq @send
@@ -786,6 +849,8 @@ CELLTXT:
         lda (RP),y
         bmi @err
         bne @num
+        lda #K_TEXT
+        sta CKIND
         jsr CFMT            ; TEXT
         and #$F0
         cmp #$20
@@ -804,7 +869,9 @@ CELLTXT:
         jmp @sp
 @rtxt:  jsr TXTLEN          ; RIGHT-ALIGNED TEXT (NO SPILL)
         jmp RIGHTA
-@err:   ldx #0
+@err:   lda #K_NEG
+        sta CKIND
+        ldx #0
 @e:     lda ERRTXT,x
         beq @r2
         cpx U3
@@ -839,7 +906,12 @@ CELLTXT:
         jsr FIXSTR
 @fit:   pla
         sta CFT
-        lda OLEN            ; TOO WIDE?  FILL WITH >
+        lda OBUF            ; NEGATIVE: IN RED
+        cmp #'-'
+        bne @pos
+        lda #K_NEG
+        sta CKIND
+@pos:   lda OLEN            ; TOO WIDE?  FILL WITH >
         cmp U3
         bcc @ok
         ldy U3

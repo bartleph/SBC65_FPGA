@@ -91,4 +91,11 @@ ok1=m.text().endswith('[10]')
 m.kq+=list(b'  '); m.run(); ok2=m.text().endswith('1 [30]')
 m.kq+=list(b'\x1b'); m.run()
 check('TRACE STEP', ok1 and ok2 and m.text().rstrip().endswith('Ok') and ' 3 ' in m.text(), m.text())
+# !INK, !PAPER, !NORMAL: the ANSI codes, ERR #8 for a bad number
+m=with_btools()
+for c,want in [('!PEN 2','\x1b[22;32m'),('!PEN 12','\x1b[1;34m'),('!PAPER 4','\x1b[44m'),
+               ('!NORMAL','\x1b[0m'),('!PEN 16','ERR #8'),('!PAPER 8','ERR #8'),('!PEN','ERR #8')]:
+    m.out.clear(); m.cmd(c)
+    check(c, want in m.text(), repr(m.text()))
+m.out.clear(); m.cmd('PRINT 5'); check('BASIC goes on after !PEN', ' 5' in m.text(), repr(m.text()))
 print('ALL PASSED' if fails==0 else '%d FAILED'%fails)

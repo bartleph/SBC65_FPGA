@@ -54,6 +54,8 @@ RY:     .res 1
 RP:     .res 1
 RS:     .res 1
 RPC:    .res 2
+OLDR:   .res 7              ; THEM BEFORE THE LAST STEP OR GO (CHANGED
+                            ; ONES ARE SHOWN IN RED)
 ZSAVE:  .res ZSIZE          ; YOUR ZERO PAGE BYTES
 BPLO:   .res NBP+NTMP       ; BREAKPOINTS (THE TEMPORARY ONES LAST)
 BPHI:   .res NBP+NTMP
@@ -124,6 +126,7 @@ START:  cld
         lda #>$3B00
         sta RPC+1
         sta MEMW+1
+        jsr SNAP
         lda #<MHELLO
         ldy #>MHELLO
         jmp SHOWM
@@ -266,7 +269,8 @@ REMOVE: ldx #0
         rts
 
 ; RUN YOUR PROGRAM FROM RPC WITH ITS REGISTERS
-RESUME: jsr INSERT
+RESUME: jsr SNAP            ; (TO SEE WHICH REGISTERS CHANGE)
+        jsr INSERT
         jsr GOTOB           ; (THE CURSOR OUT OF THE WAY)
         ldx #ZSIZE-1        ; ITS ZERO PAGE BACK
 @z:     lda ZBASE,x
@@ -1096,33 +1100,42 @@ DRAW:   jsr CLS             ; (A NEW VIEW ONLY IF PC IS OFF THIS ONE)
         lda #1
         jsr GOTOL
         jsr PRS
-        .byte "BUG65  PC=",0
-        lda RPC+1
-        jsr PRHEX
-        lda RPC
-        jsr PRHEX
+        .byte ESC,"[1;36mBUG65",ESC,"[0m  PC=",0
+        ldx #6              ; (EACH IN RED IF IT HAS CHANGED)
+        jsr REGHEX
+        ldx #5
+        jsr REGHEX
         jsr PRS
         .byte "  A=",0
-        lda RA
-        jsr PRHEX
+        ldx #0
+        jsr REGHEX
         jsr PRS
         .byte " X=",0
-        lda RX
-        jsr PRHEX
+        ldx #1
+        jsr REGHEX
         jsr PRS
         .byte " Y=",0
-        lda RY
-        jsr PRHEX
+        ldx #2
+        jsr REGHEX
         jsr PRS
         .byte " SP=",0
-        lda RS
-        jsr PRHEX
+        ldx #4
+        jsr REGHEX
         jsr PRS
         .byte "  ",0
+        lda RP              ; THE FLAGS THAT HAVE CHANGED
+        eor OLDR+3
+        sta VAL
         ldx #7              ; NV-BDIZC: CAPITALS FOR THE FLAGS SET
         lda RP
         sta TMP+1
-@f:     lda FLAGN,x
+@f:     stz VAL+1
+        asl VAL
+        bcc @fc
+        dec VAL+1           ; (CHANGED: IN RED)
+        lda #'1'
+        jsr COLR
+@fc:    lda FLAGN,x
         asl TMP+1
         bcs @fs
         ora #$20            ; (SMALL LETTER: CLEAR)
@@ -1130,7 +1143,10 @@ DRAW:   jsr CLS             ; (A NEW VIEW ONLY IF PC IS OFF THIS ONE)
         bne @fs
         lda #'-'
 @fs:    jsr OUTC
-        dex
+        bit VAL+1
+        bpl @fn
+        jsr NORM
+@fn:    dex
         bpl @f
         ; ---- LINES 3-15: DISASSEMBLY
         lda VIEW
@@ -1215,18 +1231,35 @@ DRAW:   jsr CLS             ; (A NEW VIEW ONLY IF PC IS OFF THIS ONE)
         lda #23
         jsr GOTOL
         jsr PRS
-        .byte "S STEP O OVER G GO T RTS B BRK C CLR P PC R REG M MEM D DIS Q",0
+        .byte ESC,"[36mS STEP O OVER G GO T RTS B BRK C CLR P PC R REG M MEM D DIS Q"
+        .byte ESC,"[0m",0
         jsr GOTOB
         lda MSG
         ldy MSG+1
         beq @r
-        jmp PRSAY
+        pha                 ; THE MESSAGE IN YELLOW
+        lda #'3'
+        jsr COLR
+        pla
+        jsr PRSAY
+        jmp NORM
 @r:     rts
 FLAGN:  .byte "CZIDB-VN"        ; (BIT 0 FIRST)
 
 ; ONE LINE OF DISASSEMBLY AT P0, THEN P0 PAST IT
 ;  ">*6000 A9 00     LOOP   LDA #$00"
-DISLINE: lda P0             ; ">" AT PC
+; (THE LINE AT PC IN YELLOW, A BREAKPOINT'S IN RED)
+DISLINE: lda P0
+        cmp RPC
+        bne @n
+        lda P0+1
+        cmp RPC+1
+        bne @n
+        lda #'3'
+        jsr COLR
+@n:     jsr DISL0
+        jmp NORM
+DISL0:  lda P0              ; ">" AT PC
         cmp RPC
         bne @n
         lda P0+1
@@ -1249,7 +1282,9 @@ DISLINE: lda P0             ; ">" AT PC
         bpl @b
         lda #' '
         bra @bp
-@bs:    lda #'*'
+@bs:    lda #'1'            ; (RED)
+        jsr COLR
+        lda #'*'
 @bp:    jsr OUTC
         lda P0+1
         jsr PRHEX
@@ -1448,6 +1483,36 @@ PRSAY:  sta P3
 @r:     rts
 CLS:    jsr PRS
         .byte ESC,"[H",ESC,"[2J",0
+        rts
+; COLOURS (ANSI CODES, FOR THE VGA SCREEN AND TERA TERM)
+; COLR: BRIGHT TEXT IN COLOUR A ('0'-'7')   NORM: NORMAL AGAIN
+; (X AND Y ARE KEPT)
+COLR:   pha
+        jsr PRS
+        .byte ESC,"[1;3",0
+        pla
+        jsr OUTC
+        lda #'m'
+        jmp OUTC
+NORM:   jsr PRS
+        .byte ESC,"[0m",0
+        rts
+; REGISTER X (0-6: A X Y P S PCL PCH) AS HEX, IN RED IF IT HAS CHANGED
+REGHEX: lda RA,x
+        cmp OLDR,x
+        beq PRHEX
+        pha
+        lda #'1'
+        jsr COLR
+        pla
+        jsr PRHEX
+        jmp NORM
+; KEEP THE REGISTERS AS THEY ARE NOW (OLDR)
+SNAP:   ldx #6
+@l:     lda RA,x
+        sta OLDR,x
+        dex
+        bpl @l
         rts
 ; THE CURSOR TO THE START OF LINE A (1-24)
 GOTOL:  pha
