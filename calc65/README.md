@@ -11,11 +11,13 @@ A SuperCalc 2 style spreadsheet for the SBC65 FPGA computer (48K RAM) running th
 
 1. At the DOS prompt, type `HL` and send `CALC65.HEX`. HL finishes by itself.
 2. Type `GO 4000`.
-3. Save it to disk once with `MS 4000 6CFF CALC65`. After that, `MR CALC65` loads and starts it.
+3. Save it to disk once with `MS 4000 6DFF CALC65`. After that, `MR CALC65` loads and starts it.
 
 The screen starts at 24 lines. For the FPGA's own 80 × 32 screen use `/G L 32`, and then save the program again with the `MS` line above so it starts that way next time. (The setting is the byte at `$4003`.)
 
 If you quit and start it again, the sheet that was in memory is still there. `/Z` clears it.
+
+**Colour:** the column letters are white on blue, row numbers cyan, text cells bright cyan, and negative numbers and `ERROR` bright red. The colours are ANSI codes, for the 10CL025 board's VGA screen and Tera Term. `/G C` turns them off (and on again); save the program again to keep the setting (the byte at `$4004`).
 
 ## The screen
 
@@ -87,7 +89,7 @@ If a formula has a typing mistake, it says `ERROR IN FORMULA` and lets you corre
 | `/I` | **Insert** an empty Row or Column at the cursor (the last row or column must be empty) |
 | `/E` | **Edit** the cursor cell (its text is put on the entry line) |
 | `/F` | **Format**: `G`lobal, `C`olumn, or `E`ntry (a range of cells). See the format codes below. |
-| `/G` | **Global**: `L` = screen lines (12–60), `A` = recalculate after each entry, `M` = only when you press `!` |
+| `/G` | **Global**: `L` = screen lines (12–60), `A` = recalculate after each entry, `M` = only when you press `!`, `C` = colours on / off |
 | `/S` | **Save** the sheet to disk by name, for example `BUDGET` (it uses the DOS `MS` command) |
 | `/L` | **Load** a sheet by name (it checks that the file is a CALC65 sheet first) |
 | `/N` | **Names**: the directory of a drive. Press A–P, or RETURN for the default drive. The drive you pick becomes the default. |

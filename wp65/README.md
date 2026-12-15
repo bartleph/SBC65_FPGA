@@ -19,9 +19,11 @@ WP65 is a full-screen word processor for the SBC65 FPGA computer (48K RAM) runni
 
 1. At the DOS prompt, type `HL` and send `WP65.HEX`. HL finishes by itself.
 2. Type `GO 3B00`.
-3. Save it to disk once with `MS 3B00 6DFF WP65` (7 tracks). After that, `MR WP65` loads and starts it.
+3. Save it to disk once with `MS 3B00 6FFF WP65` (7 tracks). After that, `MR WP65` loads and starts it.
 
 The screen starts at 24 lines. For the FPGA's own 80 × 32 screen, press `^KZ` and enter 32. Then save the program again with `MS` so that it starts that way. (The setting is the byte at `$3B03`.)
+
+**Colour:** the top line is white on blue, a marked block black on cyan, and dot command lines (`.PL 60`) in a Document bright magenta. The colours are ANSI codes, for the 10CL025 board's VGA screen and Tera Term. `^KU` turns them off (and on again); save WP65 again to keep the setting (the byte at `$3B04`).
 
 ## The screen
 
@@ -70,6 +72,7 @@ Messages and questions also appear on the top line. ESC cancels any question.
 | `^KP` | print: V views it on the screen, P sends it to the console |
 | `^KF` | the directory of a drive: press A–P, or RETURN for the default drive. The drive you pick becomes the default. |
 | `^KZ` | the number of screen lines |
+| `^KU` | colours on / off |
 | `^J` | help |
 
 **Find options.** After the text to find, WP65 asks for options. You can type any of these letters, or none:
@@ -171,11 +174,11 @@ Documents are word-wrapped on the screen. Assembler and BASIC files are not: a l
 
 | Address | Use |
 |---|---|
-| `$3B00`-`$6DFF` | the program |
-| `$6E00`-`$75FF` | its variables |
-| `$7600`-`$7DFF` | one track of the file being loaded or saved (and the directory) |
-| `$7E00`-`$87FF` | a copy of the screen, so only the changes are sent (while printing, the mail merge header and record) |
-| `$8800`-`$BFFF` | the text |
+| `$3B00`-`$6F0C` | the program |
+| `$6F0D`-`$76FF` | its variables |
+| `$7700`-`$7EFF` | one track of the file being loaded or saved (and the directory) |
+| `$7F00`-`$88FF` | a copy of the screen, so only the changes are sent (while printing, the mail merge header and record) |
+| `$8900`-`$BFFF` | the text |
 | `$30`-`$AF` | zero page, saved at the start and put back at the end |
 
 ## Building

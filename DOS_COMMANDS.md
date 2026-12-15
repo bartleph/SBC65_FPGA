@@ -7,6 +7,7 @@ How to read the table:
 - `[ ]` means the part is optional.
 - Addresses (`mmmm`, `ssss`, `eeee`) and track numbers (`tt`) are in hex.
 - ESC or Ctrl-C stops a long listing, and space pauses it.
+- The prompt is green, `DI`'s heading cyan and `ERR #n` red (ANSI colour codes, for the 10CL025 board's VGA screen and Tera Term; the 10CL006 board's screen ignores them).
 
 ## Loading and running programs
 

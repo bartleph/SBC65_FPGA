@@ -1978,9 +1978,9 @@ L_AD02:
         sta $26                           ; $AD0C  85 26
         lda #$44                          ; $AD0E  A9 44
         sta $27                           ; $AD10  85 27
-        lda #$90                          ; $AD12  A9 90
+        lda #<(DICTEND-$4400)             ; $AD12  (its length)
         sta $28                           ; $AD14  85 28
-        lda #$12                          ; $AD16  A9 12
+        lda #>(DICTEND-$4400)             ; $AD16
         sta $29                           ; $AD18  85 29
 L_AD1A:
         lda $28                           ; $AD1A  A5 28
@@ -2003,20 +2003,21 @@ L_AD36:
         dec $28                           ; $AD36  C6 28
         bra L_AD1A                        ; $AD38  80 E0
 L_AD3A:
-        lda #$90                          ; $AD3A  A9 90
+        lda #<DICTEND                     ; $AD3A  DP
         sta $7E04                         ; $AD3C  8D 04 7E
-        lda #$56                          ; $AD3F  A9 56
+        lda #>DICTEND                     ; $AD3F
         sta $7E05                         ; $AD41  8D 05 7E
-        lda #$48                          ; $AD44  A9 48
+        lda #<N_COLDINIT                  ; $AD44  LATEST
         sta $7E06                         ; $AD46  8D 06 7E
-        lda #$56                          ; $AD49  A9 56
+        lda #>N_COLDINIT                  ; $AD49
         sta $7E07                         ; $AD4B  8D 07 7E
         lda #$59                          ; $AD4E  A9 59
         sta IP                            ; $AD50  85 20
         lda #$AD                          ; $AD52  A9 AD
         sta IPH                           ; $AD54  85 21
         jmp NEXT                          ; $AD56  4C 12 A0
-        .byte $53,$56,$F3,$A0,$89,$AC     ; $AD59
+        .word W_COLDINIT                  ; $AD59
+        .byte $F3,$A0,$89,$AC             ; $AD5B
 
 ; ----------------------------------------------------------------------
 ; RAM DICTIONARY: STORED HERE, COPIED TO $4400-$568F AT COLD START
@@ -2895,7 +2896,7 @@ N_FENCE:
         .byte "FENCE"
 W_FENCE:
         jsr DOVAR                         ; $4A15
-        .word $5690                       ; $4A18
+        .word DICTEND                     ; $4A18
 N_CREATE:
         .word N_FENCE                     ; $4A1A
         .byte $06
@@ -4495,12 +4496,17 @@ N_EDIT:
         .byte "EDIT"
 W_EDIT:
         jsr DOCOL                         ; $55E3
-        .word W_SCR                       ; $55E6
-        .word W_STORE                     ; $55E8
-        .word W_LIT                       ; $55EA
-        .word $0000   ; 0                 ; $55EC
-        .word W_CUR                       ; $55EE
-        .word W_STORE                     ; $55F0
+        .word W_DUP                       ; n EDIT: THE EDITOR SHOWS SCREENS
+        .word W_SCR                       ;  n AND n+1 (n EVEN) OR n-1 AND n
+        .word W_STORE                     ;  (n ODD) AS ONE PAGE OF 32 LINES.
+        .word W_LIT                       ;  THE CURSOR STARTS AT THE TOP OF
+        .word $0400                       ;  SCREEN n: LINE 16 IF n IS ODD
+        .word W_STAR                      ;  (CUR = (n AND 1) * 1024)
+        .word W_LIT
+        .word $0400
+        .word W_AND
+        .word W_CUR
+        .word W_STORE
         .word W_LIT                       ; $55F2
         .word $0000   ; 0                 ; $55F4
         .word W_INS                       ; $55F6
@@ -4565,10 +4571,10 @@ W_COLDINIT:
         .byte "WORDS DIR USE MAKE EDIT LIST LOAD BYE"
         .word W_CR                        ; $568C
         .word W_EXIT                      ; $568E
+DICTEND:                                  ; (HERE AT COLD START)
 
-        .org $BFEF
-        .res 16, $FF                      ; $BFEF
-        .byte $FF                         ; $BFFF
+        .org $AD5F + (DICTEND - $4400)    ; (WHERE THE COPY ENDS IN THE ROM)
+        .res $C000 - *, $FF
 
 ; ======================================================================
 ; $C000-$CFFF  DISK PIA ($C000) / DISK ACIA ($C010) - NOT IN THE EEPROM
@@ -4680,6 +4686,37 @@ BANG:   and #$DF                          ; a-z AS A-Z
 @x:     jmp BEND
 BANGED: jmp $ED20                         ; EDIT
 MNEND:
+
+.if FPGA48
+; ----------------------------------------------------------------------
+; Colour for the DOS: the prompt, the DI heading and the error messages,
+; with ANSI codes. The VGA screen of the 10CL025 build and Tera Term show
+; them; the 10CL006 screen ignores them.
+; COLA: ESC [ 1 ; 3 A m  - bright text, colour A ('0'-'7')
+COLA:   pha
+        jsr PRINT
+        .byte $1B,"[1;3",0
+        pla
+        jsr OUTCH
+        lda #'m'
+        jmp OUTCH
+CPROMPT: jsr CRLF                         ; (from PROMPT) "A*" in green
+        lda #'2'
+        jsr COLA
+        lda DRIVE
+        clc
+        adc #$40
+        jsr OUTCH
+        lda #'*'
+        jsr OUTCH
+        jmp CNORM
+CDIHEAD: lda #'6'                         ; (from DI) the heading in cyan
+        jsr COLA
+        jsr PRINT
+        .byte $0A,"   DIRECTORY",0
+        jsr DILETG                        ; (DOSX::DILET)
+        jmp CNORM
+.endif
         .res $D000 - *, $FF
 
 ; ======================================================================
@@ -4688,6 +4725,7 @@ MNEND:
 .scope DOSX
         .include "DOSX.S"
 .endscope
+DILETG = DOSX::DILET
 ; DOSX helpers used by code earlier in the ROM
 DX_SERIN  = DOSX::SERIN
 DX_SERHB  = DOSX::SERHB
@@ -5626,6 +5664,17 @@ TIMASK: .byte $7F, $7F, $3F, $07, $3F, $1F, $FF
 TISEP:  .byte 0,   ':', ':', 0,   '/', '/', ' '
 TINXT:  .byte 0,   0,   1,   0,   5,   6,   2
 .endif
+.if FPGA48
+CERR:   pha                               ; (from ERROR) " ERR #n" in red
+        lda #'1'
+        jsr COLA
+        pla
+        jsr PRERR
+CNORM:  jsr PRINT                         ; ESC [ 0 m  - normal colours
+        .byte $1B,"[0m",0
+        ldy #0                            ; (as PRERR leaves it)
+        rts
+.endif
         .res $E6E4 - *, $FF
 
 ; RDSEC - read sector DSECT to (MEMLO) with retries, ERR #1 on failure
@@ -5760,7 +5809,11 @@ L_E7BE:
 
 ; ERROR - print ERR #A and leave through ERRJMP ($2A4E)
 ERROR:
+.if FPGA48
+        jsr CERR                          ; $E7C8  " ERR #n" in red
+.else
         jsr PRERR                         ; $E7C8  20 41 E8
+.endif
         jmp ERRJMP                        ; $E7CB  4C 4E 2A
 
 ; PROMPT - command loop: drive letter, *, read and run a line
@@ -5770,6 +5823,10 @@ PROMPT:
         lda #$CE                          ; $E7D1  A9 CE
         ldy #$E7                          ; $E7D3  A0 E7
         jsr SETERR                        ; $E7D5  20 FA E7
+.if FPGA48
+        jsr CPROMPT                       ; $E7D8  the prompt in colour
+        .res 14, $EA                      ;        (same 17 bytes)
+.else
         jsr CRLF                          ; $E7D8  20 CD EA
         lda DRIVE                         ; $E7DB  AD 5C 26
         clc                               ; $E7DE  18
@@ -5777,6 +5834,7 @@ PROMPT:
         jsr OUTCH                         ; $E7E1  20 C7 E0
         lda #$2A                          ; $E7E4  A9 2A
         jsr OUTCH                         ; $E7E6  20 C7 E0
+.endif
         jsr L_E9FC                        ; $E7E9  20 FC E9
         lda #$2E                          ; $E7EC  A9 2E
         sta INBUFH                        ; $E7EE  85 E2

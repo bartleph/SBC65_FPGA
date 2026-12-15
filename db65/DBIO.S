@@ -227,6 +227,51 @@ REVOFF: jsr ESCB
         jsr OUTC
         lda #'m'
         jmp OUTC
+
+; ---- COLOURS (ANSI CODES, FOR THE VGA SCREEN AND TERA TERM) ---------
+; COLK: COLOUR A (C_...) IF COLOURS ARE ON.  REVK: THE SAME, OR REVERSE
+; WITHOUT COLOURS.  X AND Y ARE KEPT.
+C_NORM  = 0                 ; NORMAL
+C_TITLE = 1                 ; TITLES: WHITE ON BLUE
+C_FIELD = 2                 ; FORM FIELDS, THE BROWSE RECORD: BLACK ON CYAN
+C_ERRB  = 3                 ; A FORM'S ERROR: WHITE ON RED
+C_NAME  = 4                 ; FIELD NAMES: BRIGHT CYAN
+C_PROM  = 5                 ; THE DOT PROMPT: BRIGHT GREEN
+C_ERR   = 6                 ; *** MESSAGES: BRIGHT RED
+REVK:   pha
+        lda COLDEF
+        bne @c
+        pla
+        jmp REVON
+@c:     pla
+COLK:   pha
+        lda COLDEF
+        beq @x
+        phx
+        jsr ESCB
+        tsx                 ; (A, UNDER X ON THE STACK)
+        lda $0102,x
+        tax
+        lda COLOFS,x
+        tax
+@l:     lda COLSTR,x
+        beq @m
+        jsr OUTC
+        inx
+        bra @l
+@m:     lda #'m'
+        jsr OUTC
+        plx
+@x:     pla
+        rts
+COLSTR: .byte "0",0
+        .byte "0;1;37;44",0
+        .byte "0;30;46",0
+        .byte "0;1;37;41",0
+        .byte "0;96",0
+        .byte "0;1;32",0
+        .byte "0;91",0
+COLOFS: .byte 0, 2, 12, 20, 30, 35, 42
 ; CURSOR TO LINE X, COLUMN Y (1-BASED)
 GOTO:   phy
         phx

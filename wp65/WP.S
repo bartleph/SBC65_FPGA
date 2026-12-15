@@ -5,8 +5,8 @@
 ; BUILD:  ca65 --cpu 65C02 WP.S -o WP.o ; ld65 -C wp.cfg WP.o -o WP.BIN
 ; RUN:    HL (WP65.HEX), GO 3B00.  SAVE: MS 3B00 6DFF WP65, THEN MR WP65
 ;
-; MEMORY: $3B00 PROGRAM, $7600 TRACK BUFFER (AND DIRECTORY), $7E00
-;         SCREEN COPY, $8800-$BFFF THE TEXT.  ZERO PAGE $30-$AF.
+; MEMORY: $3B00 PROGRAM, $7700 TRACK BUFFER (AND DIRECTORY), $7F00
+;         SCREEN COPY, $8900-$BFFF THE TEXT.  ZERO PAGE $30-$AF.
 ;
 ; THE TEXT IS A "GAP BUFFER": TEXT BEFORE THE CURSOR AT TBEG..GS-1,
 ; TEXT AFTER IT AT GE..TEND-1.  A CR ENDS A LINE (OR A PARAGRAPH IN A
@@ -25,11 +25,11 @@ CMDBUF  = $2E1E
 DRIVE   = $265C             ; THE DOS'S CURRENT DRIVE (1-16 = A-P)
 KWTAB   = $0284             ; BASIC'S KEYWORDS (WHEN BASIC HAS BEEN RUN)
 
-TRKBUF  = $7600             ; ONE TRACK (2K)
+TRKBUF  = $7700             ; ONE TRACK (2K)
 DIRB    = TRKBUF            ; THE DIRECTORY IS READ THERE TOO
-SHADOW  = $7E00             ; WHAT IS ON THE SCREEN, 80 x 32
+SHADOW  = $7F00             ; WHAT IS ON THE SCREEN, 80 x 32
 MAXLN   = 32
-TBEG    = $8800
+TBEG    = $8900
 TEND    = $C000
 
 ZPBASE  = $30
@@ -54,6 +54,7 @@ GE:     .res 2              ; GAP END
         .code
         jmp START
 NLDEF:  .byte 24            ; $3B03: SCREEN LINES
+COLDEF: .byte 1             ; $3B04: 1 = IN COLOUR (^KU)
 
         .bss
 ZPSAVE: .res ZPSIZE
@@ -810,20 +811,24 @@ ROWHI:
 ; DRAW EVERYTHING THAT HAS CHANGED
 REDRAW: jsr SHOWCUR
         jsr STATUSROW       ; ROW 0
+        stz ROWK
         lda #0
         jsr PUTROW
         lda TOPO            ; THE TEXT ROWS
         sta OFF2
         lda TOPO+1
         sta OFF2+1
+        jsr PARTOP          ; (DOES THE TOP ROW START A PARAGRAPH?)
         stz RDIF            ; 1 = PAST THE END
         lda #1
         sta DROW
-@r:     lda RDIF
+@r:     stz ROWK
+        lda RDIF
         beq @lay
         stz RLEN            ; (EMPTY ROW)
         bra @put
 @lay:   jsr LAYOUT
+        jsr DOTROW          ; A DOT COMMAND: ITS COLOUR
         jsr MARKBLK
         lda LTYPE
         cmp #2
@@ -850,7 +855,56 @@ REDRAW: jsr SHOWCUR
         .bss
 DROW:   .res 1
 INREV:  .res 1
+ROWK:   .res 1              ; THIS ROW IS A DOT COMMAND (IN COLOUR)
+PSTART: .res 1              ; THIS ROW STARTS A PARAGRAPH
+SHCOL:  .res MAXLN          ; ROWK OF EACH ROW AS IT IS ON THE SCREEN
         .code
+
+; PSTART = 1 IF THE ROW AT OFF2 STARTS A PARAGRAPH (OFF2 = 0, OR A
+; RETURN BEFORE IT)
+PARTOP: lda #1
+        sta PSTART
+        lda OFF2
+        ora OFF2+1
+        beq @r
+        sec
+        lda OFF2
+        sbc #1
+        sta OFF
+        lda OFF2+1
+        sbc #0
+        sta OFF+1
+        jsr CHARAT
+        cmp #$0D
+        beq @r
+        stz PSTART
+@r:     rts
+; AFTER LAYOUT: ROWK = 1 FOR THE FIRST ROW OF A LINE STARTING WITH "."
+; IN A DOCUMENT (WITH COLOURS ON); PSTART FOR THE NEXT ROW
+DOTROW: lda PSTART
+        beq @n
+        lda COLDEF
+        beq @n
+        lda FTYPE
+        bne @n
+        lda RLEN
+        beq @n
+        lda ROWBUF
+        cmp #'.'
+        bne @n
+        lda #1
+        sta ROWK
+@n:     stz PSTART          ; THE NEXT ROW STARTS ONE IF THIS ENDED IN A
+        lda LTYPE           ;  RETURN
+        bne @r
+        inc PSTART
+@r:     rts
+; THE DOT COMMAND COLOUR (BRIGHT MAGENTA) IF THIS ROW HAS IT
+ROWCOL: lda ROWK
+        beq @r
+        jsr PRS
+        .byte $1B,"[0;95m",0
+@r:     rts
 
 ; BLOCK: SET BIT 7 OF EACH CHARACTER OF THE ROW INSIDE THE BLOCK
 MARKBLK: lda BLKON
@@ -892,7 +946,14 @@ MARKBLK: lda BLKON
 ; SEND ROW A (ROWBUF, RLEN; BIT 7 = REVERSE) WHERE IT DIFFERS
 PUTROW: sta PROW            ; (ONLY UP TO M = MAX(RLEN, SHLEN) MATTERS:
         tax                 ;  BEYOND THAT BOTH ARE SPACES)
-        lda SHLEN,x
+        lda ROWK            ; ITS COLOUR CHANGED: SEND THE WHOLE ROW
+        cmp SHCOL,x
+        beq @k
+        sta SHCOL,x
+        txa
+        jsr DIRTYROW
+        ldx PROW
+@k:     lda SHLEN,x
         cmp RLEN
         bcs @m
         lda RLEN
@@ -945,6 +1006,8 @@ PUTROW: sta PROW            ; (ONLY UP TO M = MAX(RLEN, SHLEN) MATTERS:
         inc a
         tay
         jsr GOTO
+        jsr REVOFF0         ; (A NEW ROW: NOT IN THE LAST ROW'S REVERSE)
+        jsr ROWCOL
         ldy PFIRST
 @o:     tya                 ; PAST THE LAST NON-BLANK AND THE REST IS
         cmp PNB             ; DIFFERENT: CLEAR TO THE END OF THE LINE
@@ -959,7 +1022,7 @@ PUTROW: sta PROW            ; (ONLY UP TO M = MAX(RLEN, SHLEN) MATTERS:
         sta (GP),y
         iny
         bra @cl
-@r:     rts
+@r:     jmp ROWEND
 @o2:    lda ROWBUF,y
         sta (GP),y
         pha
@@ -969,9 +1032,10 @@ PUTROW: sta PROW            ; (ONLY UP TO M = MAX(RLEN, SHLEN) MATTERS:
         sta INREV
         cmp #0
         beq @off
-        jsr REVON
+        jsr REVONR
         bra @a
 @off:   jsr REVOFF
+        jsr ROWCOL          ; (REVOFF ENDED THE ROW'S COLOUR TOO)
 @a:     pla
         and #$7F
         jsr OUTC
@@ -979,7 +1043,22 @@ PUTROW: sta PROW            ; (ONLY UP TO M = MAX(RLEN, SHLEN) MATTERS:
         cpy PLAST
         beq @o
         bcc @o
+; NORMAL COLOURS AFTER A DOT COMMAND ROW
+ROWEND: lda ROWK
+        beq @r
+        lda INREV
+        bne @r
+        jmp REVOFF
+@r:     rts
+; REVERSE IN A ROW: THE STATUS ROW (0) OR A BLOCK
+REVONR: lda PROW
+        beq @s
+        lda COLDEF
+        beq @s
+        jsr PRS             ; A BLOCK: BLACK ON CYAN
+        .byte $1B,"[0;30;46m",0
         rts
+@s:     jmp REVON
         .bss
 PROW:   .res 1
 PFIRST: .res 1
@@ -1848,6 +1927,8 @@ KTAB:   .byte 'S'
         .word K_HIDE-1
         .byte 'Z'
         .word K_SIZE-1
+        .byte 'U'
+        .word K_COL-1
         .byte 0
 
 ; CHANGES WOULD BE LOST: ASK.  C=1 TO STOP
@@ -1932,6 +2013,12 @@ K_FILES: jsr ASKKEY         ; THE DOS DIRECTORY OF A DRIVE
 DICMD:  .byte "DI",13,0
 
 ; ^KZ: SCREEN LINES (SAVE THE PROGRAM AFTERWARDS TO KEEP IT)
+; ^KU: COLOURS ON / OFF (KEPT IF WP65 IS SAVED AGAIN)
+K_COL:  lda COLDEF
+        eor #1
+        sta COLDEF
+        jsr FULLSCR
+        jmp MAIN
 K_SIZE: stz LLEN
         jsr ASK
         .byte "Screen lines (10-32, 24 for PuTTY, 32 for the FPGA screen):",0

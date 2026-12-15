@@ -43,6 +43,7 @@ KP:     .res 2              ; SORT KEYS
         .code
         jmp START
 NLDEF:  .byte 24            ; $3B03: SCREEN LINES (SET LINES CHANGES IT)
+COLDEF: .byte 1             ; $3B04: 1 = IN COLOUR (SET COLOUR ON / OFF)
 
         .include "BCD.S"
         .include "DBIO.S"
@@ -148,6 +149,8 @@ SHOWERR: cld
         lda #$0D
         jsr OUTC
         jsr CLEOL
+        lda #C_ERR
+        jsr COLK
         jsr PRS
         .byte "*** ",0
         lda EMSG
@@ -161,7 +164,8 @@ SHOWERR: cld
         lda EMSG2
         sta MP
         jsr PRMP
-@1:     jsr CRLF
+@1:     jsr REVOFF
+        jsr CRLF
         jsr FLUSHALL
         bra LOOP
 
@@ -177,8 +181,12 @@ ABORT:  ldx CMDSP           ; ESC DURING A LISTING
 LOOP:   ldx CMDSP
         txs
         stz LCOUNT
+        lda #C_PROM         ; (THE . IN GREEN)
+        jsr COLK
         lda #'.'
         jsr OUTC
+        lda #C_NORM
+        jsr COLK
         jsr SPACE
         jsr GETLINE
         bcs LOOP

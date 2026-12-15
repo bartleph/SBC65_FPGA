@@ -6,7 +6,7 @@ from asmt import *
 def trial(binf, lbl, seq=b'\x1b[B', n=40, gap=33000, check=None):
     c=DB(binf=binf,lbl=lbl); c.run()
     putfile(c,'LONG',['        LDA #%d'%i for i in range(200)]); load(c,'LONG')
-    before=bytes(c.mem[0x8600:0x8600+3000])
+    before=bytes(c.mem[0x8700:0x8700+3000])
     cpu=c.cpu; t0=cpu.processorCycles
     arrivals=[]
     for k in range(n):
@@ -26,7 +26,7 @@ def trial(binf, lbl, seq=b'\x1b[B', n=40, gap=33000, check=None):
     while cpu.processorCycles<end:
         if c.hook(): continue
         cpu.step()
-    after=bytes(c.mem[0x8600:0x8600+3000])
+    after=bytes(c.mem[0x8700:0x8700+3000])
     if check: return check(c,before,after,st)
     print('  cursor line', c.mem[c.lab['CURLN']]|c.mem[c.lab['CURLN']+1]<<8, 'of 40 presses;',
           'text', 'unchanged' if before==after else 'CHANGED', '; bytes lost', st['lost'])

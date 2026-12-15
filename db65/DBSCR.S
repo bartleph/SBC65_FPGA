@@ -579,7 +579,8 @@ FERRM:  pla
 @1:     ldx NLINES
         ldy #1
         jsr GOTO
-        jsr REVON
+        lda #C_ERRB
+        jsr REVK
         jsr PRMP
         jsr REVOFF
         jsr CLEOL
@@ -666,7 +667,11 @@ DRAWFORM:
         tax
         ldy #1
         jsr GOTO
+        lda #C_NAME
+        jsr COLK
         jsr PRFNAME
+        lda #C_NORM
+        jsr COLK
         jsr NAMELEN
         sta BT1
         lda #FCOL-3
@@ -693,7 +698,8 @@ FHELP:  ldx NLINES
 FTITLE: ldx #1
         ldy #1
         jsr GOTO
-        jsr REVON
+        lda #C_TITLE
+        jsr REVK
         jsr PRS
         .byte " Record ",0
         lda RECNO
@@ -733,7 +739,8 @@ FDRAW:  lda FF
         tax
         ldy #FCOL
         jsr GOTO
-        jsr REVON
+        lda #C_FIELD
+        jsr REVK
         jsr FADDR
         ldx FF
         ldy #0
@@ -1009,7 +1016,8 @@ BROW:   lda IX
         jsr GETREC
         lda INREV
         beq @n
-        jsr REVON
+        lda #C_FIELD
+        jsr REVK
 @n:     lda RFROM
         sta T16
         lda RFROM+1
@@ -1068,7 +1076,8 @@ BCOLW:  jsr DSPWID
 BHEAD:  ldx #1
         ldy #1
         jsr GOTO
-        jsr REVON
+        lda #C_TITLE
+        jsr REVK
         jsr PRS
         .byte "Record",0
         lda #6

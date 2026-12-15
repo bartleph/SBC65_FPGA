@@ -43,6 +43,7 @@ KW_TO:  .byte "TO",0
 KW_DESC: .byte "DESCENDING",0
 KW_LINES: .byte "LINES",0
 KW_DEFAULT: .byte "DEFAULT",0
+KW_COLOUR: .byte "COLOUR",0
 KW_BLANK: .byte "BLANK",0
 
 ; KEYWORD (A/Y) AT TI?  C=0 YES
@@ -2735,7 +2736,26 @@ H_SET:  lda #<KW_DEFAULT     ; SET DEFAULT TO B
         ldy #>KW_LINES
         jsr KW
         bcc @l
-        jmp ESYNTAX
+        lda #<KW_COLOUR      ; SET COLOUR ON / OFF
+        ldy #>KW_COLOUR
+        jsr KW
+        bcs @syn
+        lda #<KW_ON
+        ldy #>KW_ON
+        jsr KW
+        lda #1
+        bcc @co
+        lda #<KW_OFF
+        ldy #>KW_OFF
+        jsr KW
+        bcs @syn
+        lda #0
+@co:    pha
+        jsr NEEDEND
+        pla
+        sta COLDEF          ; (KEPT IF DB65 IS SAVED AGAIN)
+        rts
+@syn:   jmp ESYNTAX
 @l:     jsr GETNUM16
         lda CNT16+1
         bne @bad
@@ -2788,7 +2808,7 @@ HELPTXT:
         .byte "COUNT [FOR c],  SUM / AVERAGE [fields] [FOR c]",$0A
         .byte "SORT ON field TO newname [DESCENDING]",$0A
         .byte "? value, value     print values",$0A
-        .byte "DIR [B:],  SET DEFAULT TO B,  SET LINES n,  CLOSE,  QUIT",$0A
+        .byte "DIR [B:],  SET DEFAULT TO B,  SET LINES n,  SET COLOUR ON/OFF,  CLOSE,  QUIT",$0A
         .byte "file names can start with their drive: USE B:PEOPLE",$0A
         .byte "scope: ALL, NEXT n, RECORD n   (DISPLAY/DELETE: this record)",$0A
         .byte "values: fields, 12.5, ",$22,"text",$22,", .T. .F., + - * /",$0A

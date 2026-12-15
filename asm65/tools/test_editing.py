@@ -1,6 +1,6 @@
 from asmt import *
 def lines(c):
-    L=[]; a=0x8600; end=c.mem[c.lab['TXTEND']]|c.mem[c.lab['TXTEND']+1]<<8
+    L=[]; a=0x8700; end=c.mem[c.lab['TXTEND']]|c.mem[c.lab['TXTEND']+1]<<8
     if end-a>2000: return 'BAD TXTEND %04X'%end
     cur=''; last=' '
     while a<end:

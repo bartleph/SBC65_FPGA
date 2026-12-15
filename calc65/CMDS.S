@@ -309,8 +309,10 @@ FCVAL:  .byte $01,$02,$03,$10,$20,$00
 ; /G  GLOBAL OPTIONS
 ;---------------------------------------------------------------------
 C_GLOB: jsr PROMPT
-        .byte "Global: Lines on the screen, Auto or Manual recalculation? ",0
+        .byte "Global: Lines on the screen, Auto or Manual recalculation, Colour? ",0
         jsr YESNO
+        cmp #'C'
+        beq @c
         cmp #'A'
         beq @a
         cmp #'M'
@@ -323,6 +325,10 @@ C_GLOB: jsr PROMPT
         jsr RECALC
         bra @f
 @m:     stz GAUTO
+        bra @f
+@c:     lda COLDEF          ; COLOURS ON / OFF (KEPT IF SAVED AGAIN)
+        eor #1
+        sta COLDEF
         bra @f
 @l:     jsr PROMPT
         .byte "Screen lines (12-60): ",0

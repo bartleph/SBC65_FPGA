@@ -241,11 +241,11 @@ A full-screen 65C02 debugger. It lets you step through a program, step over a `J
 
 ## ASM65 editor and assembler
 
-A full-screen editor and 65C02 macro assembler in one program. You edit, press `^K A`, and an error puts the cursor on the line. It has all the W65C02S instructions, macros with arguments, conditional assembly, include files and local `@labels`. The code goes into memory (`^K G` runs it, and BUG65 gets the labels), straight to a disk file that `MR` runs, or to a listing on the screen. It reads and writes the OSI Assembler's source files. Load `asm65/ASM65.HEX` with `HL`, save it with `MS 3B00 85DF ASM65`, and run it with `MR ASM65`. See [asm65/README.md](asm65/README.md).
+A full-screen editor and 65C02 macro assembler in one program. You edit, press `^K A`, and an error puts the cursor on the line. It has all the W65C02S instructions, macros with arguments, conditional assembly, include files and local `@labels`. The code goes into memory (`^K G` runs it, and BUG65 gets the labels), straight to a disk file that `MR` runs, or to a listing on the screen. It reads and writes the OSI Assembler's source files. Load `asm65/ASM65.HEX` with `HL`, save it with `MS 3B00 86DF ASM65`, and run it with `MR ASM65`. See [asm65/README.md](asm65/README.md).
 
 ## BTOOLS BASIC tools
 
-Five commands for BASIC: `!NUM [start,step]` renumbers the program (with `GOTO`, `GOSUB`, `THEN`, `RUN` and `ON ... GOTO` following their lines), `!AUTO [start,step]` gives line numbers as you type, `!VARS` lists the variables with their values and the arrays with their sizes, `!XREF` lists every variable with the lines that use it, and `!TRACE` shows each line number as the program runs (`!TRACE STEP` waits for a key at each line). It lives at `$B000-$BFFF` (BASIC then has about 30K). Load `btools/BTOOLS.HEX` with `HL`, save it with `MS B000 BCFF BTOOLS`, and load it from BASIC with `!MR BTOOLS`. It needs this ROM: DOSX passes a command it doesn't know (or can't read) to a program in RAM that has put `BT65` and a `JMP` at `$BFF0`. See [btools/README.md](btools/README.md).
+Eight commands for BASIC: `!NUM [start,step]` renumbers the program (with `GOTO`, `GOSUB`, `THEN`, `RUN` and `ON ... GOTO` following their lines), `!AUTO [start,step]` gives line numbers as you type, `!VARS` lists the variables with their values and the arrays with their sizes, `!XREF` lists every variable with the lines that use it, `!TRACE` shows each line number as the program runs (`!TRACE STEP` waits for a key at each line), and `!PEN`, `!PAPER` and `!NORMAL` set the colours. It lives at `$B000-$BFFF` (BASIC then has about 30K). Load `btools/BTOOLS.HEX` with `HL`, save it with `MS B000 BDFF BTOOLS`, and load it from BASIC with `!MR BTOOLS`. It needs this ROM: DOSX passes a command it doesn't know (or can't read) to a program in RAM that has put `BT65` and a `JMP` at `$BFF0`. See [btools/README.md](btools/README.md).
 
 ## Pins
 
@@ -299,6 +299,7 @@ All set in `sbc65.qsf`.
 | `asm65/` | ASM65 editor and 65C02 macro assembler: source, `ASM65.HEX`, guide, emulator tests (checked against ca65) |
 | `btools/` | BTOOLS: `!NUM`, `!AUTO`, `!VARS`, `!XREF` and `!TRACE` for BASIC: source, `BTOOLS.HEX`, guide, emulator tests (with the real BASIC) |
 | `games/invaders/` | Space Invaders for OSI mode: source (ca65 and OSI Assembler), `INVADERS.HEX` |
+| `forth/` | `COLOUR.FTH`: colour words for the ROM's Forth (`PEN`, `PAPER`, `BRIGHT`, `NORMAL`, `CLS`, `AT`) |
 | `sim/` | GHDL testbenches and run scripts (`run_c25.sh` for the 10CL025 build, with an SDRAM model) |
 
 ## Building and running
