@@ -1,0 +1,256 @@
+// SBC65 FPGA machine model (the 10CL025 / VGA build).
+//   RAM       $0000-$BFFF (48K)
+//   Forth ROM $A000-$BFFF when the bank latch bit 0 is set
+//   I/O       $C080 ACIA (6850), $C090 VIA port B (SD card, bit-banged SPI),
+//             $C0A0 bank latch (bit 0 Forth ROM, bit 1 OSI mode, bit 2 OSI
+//             keyboard polarity), $C0B0 I2C clock, $C0C0-$C0C2 RAM disk
+//   ROM       $C100-$FFFF (65C02D V4.2: SD driver, DOSX, DOS)
+//   OSI mode  $D000-$D7FF screen, $DF00 keyboard matrix, for code run from
+//             RAM (instruction fetches and DOSX commands still see the ROM)
+// The SD card is emulated at the SPI level on the VIA pins, so the ROM's own
+// driver runs unchanged. The clock (DS3231) is served by trapping the ROM's
+// RTCGET / RTCSET routines ($E6E7 / $E718, also
+// reached through $E4F9 / $E4FC) with the PC's own clock.
+'use strict';
+
+// ---------------------------------------------------------------- SD card
+// Card contents: a sparse map of 512-byte blocks (missing blocks read as 0).
+function SDCard() {
+  const sd = this;
+  sd.blocks = new Map();
+  sd.onAccess = () => {};       // (block, 'read' | 'write')
+  sd.onChange = () => {};
+  let cs = 1, clk = 0, din = 1;
+  let inb = 0, bits = 0;        // byte coming in
+  let out = 0xFF, dobit = 1;    // byte going out, and the DO pin
+  const q = [];                 // bytes to send
+  let cmd = [], app = false, idle = true;
+  let wrBlock = -1, wrBuf = null, wrPos = -1;   // CMD24 data phase
+  sd.present = true;
+
+  sd.read = n => sd.blocks.get(n) || null;
+  sd.write = (n, data) => { sd.blocks.set(n, data); sd.onChange(n); };
+
+  function respond(bytes) { for (const b of bytes) q.push(b); }
+  function command(c) {
+    const op = c[0] & 0x3F;
+    const arg = ((c[1] << 24) | (c[2] << 16) | (c[3] << 8) | c[4]) >>> 0;
+    q.push(0xFF);                                  // one byte before R1
+    if (app && op === 41) {                        // ACMD41
+      app = false; idle = false; respond([0x00]); return;
+    }
+    app = false;
+    switch (op) {
+      case 0: idle = true; respond([0x01]); break;
+      case 8: respond([0x01, 0x00, 0x00, 0x01, arg & 0xFF]); break;
+      case 55: app = true; respond([idle ? 0x01 : 0x00]); break;
+      case 58: respond([idle ? 0x01 : 0x00, 0xC0, 0xFF, 0x80, 0x00]); break;   // SDHC
+      case 16: respond([0x00]); break;
+      case 17: {                                   // READ_SINGLE_BLOCK
+        const d = sd.read(arg);
+        sd.onAccess(arg, 'read');
+        respond([0x00, 0xFF, 0xFE]);
+        for (let i = 0; i < 512; i++) q.push(d ? d[i] : 0);
+        respond([0xFF, 0xFF]);
+        break;
+      }
+      case 24:                                     // WRITE_BLOCK
+        respond([0x00]);
+        wrBlock = arg; wrBuf = new Uint8Array(512); wrPos = -1;
+        break;
+      default: respond([0x04]);                    // illegal command
+    }
+  }
+  function byteIn(b) {
+    if (wrBlock >= 0) {                            // write data phase
+      if (wrPos < 0) { if (b === 0xFE) wrPos = 0; return; }
+      if (wrPos < 512) wrBuf[wrPos] = b;
+      wrPos++;
+      if (wrPos === 514) {                         // data + CRC
+        sd.write(wrBlock, wrBuf); sd.onAccess(wrBlock, 'write');
+        wrBlock = -1;
+        respond([0x05, 0x00, 0xFF]);               // accepted, busy, ready
+      }
+      return;
+    }
+    if (cmd.length === 0 && (b & 0xC0) !== 0x40) return;
+    cmd.push(b);
+    if (cmd.length === 6) { const c = cmd; cmd = []; command(c); }
+  }
+  // VIA port B pins: PB0 CLK, PB1 DI, PB2 CS (outputs); DO comes back on PB7
+  sd.pins = (nclk, ndi, ncs) => {
+    if (!sd.present) return;
+    if (ncs && !cs) {                              // deselected: the reply is dropped
+      cmd = []; bits = 0; inb = 0; q.length = 0;
+    }
+    if (!ncs && cs) { bits = 0; inb = 0; out = q.length ? q.shift() : 0xFF; dobit = out >> 7 & 1; }
+    cs = ncs;
+    if (!cs) {
+      if (nclk && !clk) {                          // rising edge: sample DI
+        inb = ((inb << 1) | ndi) & 0xFF;
+        bits++;
+        if (bits === 8) { bits = 0; byteIn(inb); inb = 0; out = q.length ? q.shift() : 0xFF; }
+      } else if (!nclk && clk) {                   // falling edge: next DO bit
+        dobit = (out >> (7 - bits)) & 1;
+      }
+    }
+    clk = nclk; din = ndi;
+  };
+  sd.dout = () => (!sd.present || cs) ? 1 : dobit;
+  sd.powerOn = () => { q.length = 0; cmd = []; app = false; idle = true; wrBlock = -1; cs = 1; };
+}
+
+// Card layout (as rom/SD.S and tools/hfe2sd.c)
+const CARD = {
+  FIRST: 2048, SLOT: 3200,
+  blk(slot, track, sector, k) { return 2048 + slot * 3200 + track * 80 + (sector - 1) * 5 + k; },
+};
+
+// ---------------------------------------------------------------- machine
+function SBCMachine(rom32k, font) {
+  const m = this;
+  const ram = new Uint8Array(0x10000);       // $0000-$BFFF used
+  const rom = new Uint8Array(0x10000);
+  for (let a = 0xA000; a < 0x10000; a++) rom[a] = rom32k[a - 0x8000];
+  m.ram = ram;
+  m.rdisk = new Uint8Array(0x10000);         // the RAM disk (upper 64K of the SRAM)
+  let rdPtr = 0;
+  m.sd = new SDCard();
+  m.term = new Terminal();
+  m.rx = [];                                 // keys for the ACIA
+  m.starve = 0;
+  m.onOutput = () => {};                     // every byte the ACIA sends
+  let fbank = 0, osi = 0, kbinv = 0, inDx = 0;
+  let orb = 0, ddrb = 0;
+  let okLatch = 0xFF;
+  m.osiKeys = new Uint8Array(8);             // OSI matrix: row bits down
+  m.capsLock = true;
+  m.clockOffset = 0;                         // ms added to the PC's clock
+
+  const osiAddr = a => ((((a >> 6) & 31) + m.term.top) & 31) * 128 + (a & 63);
+
+  function kbdRead() {
+    const rows = kbinv ? okLatch : (~okLatch & 0xFF);
+    let v = 0;
+    for (let r = 0; r < 8; r++) if (rows & (1 << r)) {
+      let k = m.osiKeys[r];
+      if (r === 0 && m.capsLock) k |= 1;     // SHIFT LOCK follows Caps Lock
+      v |= k;
+    }
+    return kbinv ? v : (~v & 0xFF);
+  }
+
+  function read(a) {
+    if (a < 0xC000) {
+      if (a >= 0xA000 && fbank) return rom[a];
+      return ram[a];
+    }
+    if (a >= 0xD000 && a < 0xE000 && osi && !inDx) {
+      if (a < 0xD800) return m.term.chr[osiAddr(a)];
+      if ((a & 1) === 0) return kbdRead();
+      return 0;
+    }
+    if (a < 0xC100) {
+      switch (a & 0xFFF0) {
+        case 0xC080:
+          if ((a & 1) === 0) { if (m.rx.length) m.starve = 0; else m.starve++; return 0x02 | (m.rx.length ? 1 : 0); }
+          return m.rx.length ? m.rx.shift() : 0;
+        case 0xC090:
+          if ((a & 15) === 0) return ((orb & ddrb) | (~ddrb & 0x7F) | (m.sd.dout() << 7)) & 0xFF;
+          if ((a & 15) === 2) return ddrb;
+          return 0;
+        case 0xC0A0: return 0xF8 | (kbinv << 2) | (osi << 1) | fbank;
+        case 0xC0B0: return 0xFF;
+        case 0xC0C0:
+          if ((a & 3) === 0) return rdPtr & 0xFF;
+          if ((a & 3) === 1) return rdPtr >> 8;
+          if ((a & 3) === 2) { const v = m.rdisk[rdPtr]; rdPtr = (rdPtr + 1) & 0xFFFF; return v; }
+          return 0xFF;
+      }
+      return 0xFF;
+    }
+    return rom[a];
+  }
+  function write(a, v) {
+    if (a < 0xC000) {
+      if (a >= 0xA000 && fbank) return;
+      ram[a] = v; return;
+    }
+    if (a >= 0xD000 && a < 0xE000 && osi && !inDx) {
+      if (a < 0xD800) { m.term.chr[osiAddr(a)] = v; m.term.dirty = true; }
+      else okLatch = v;                       // $D800-$DFFF: the keyboard row select
+      return;
+    }
+    if (a >= 0xC100) return;
+    switch (a & 0xFFF0) {
+      case 0xC080:
+        if (a & 1) { m.starve = 0; m.term.put(v); m.onOutput(v); }
+        return;
+      case 0xC090:
+        if ((a & 15) === 0) orb = v;
+        else if ((a & 15) === 2) ddrb = v;
+        else return;
+        { const p = (orb & ddrb) | (~ddrb & 0x7F); m.sd.pins(p & 1, (p >> 1) & 1, (p >> 2) & 1); }
+        return;
+      case 0xC0A0:
+        fbank = v & 1; kbinv = (v >> 2) & 1;
+        if (((v >> 1) & 1) !== osi) { osi = (v >> 1) & 1; m.term.setOSI(osi); }
+        return;
+      case 0xC0C0:
+        if ((a & 3) === 0) rdPtr = (rdPtr & 0xFF00) | v;
+        else if ((a & 3) === 1) rdPtr = (rdPtr & 0xFF) | (v << 8);
+        else if ((a & 3) === 2) { m.rdisk[rdPtr] = v; rdPtr = (rdPtr + 1) & 0xFFFF; }
+        return;
+    }
+  }
+  const cpu = new CPU65C02(read, write);
+  m.cpu = cpu;
+  m.osiMode = () => osi;
+
+  // ---- the clock: RTCGET ($E4F9) / RTCSET ($E4FC) ----
+  const RTCB = 0x2E3E;
+  const bcd = n => ((Math.floor(n / 10) % 10) << 4) | (n % 10);
+  const unbcd = b => (b >> 4) * 10 + (b & 15);
+  const hooks = new Map();
+  const rtcGet = () => {
+    const d = new Date(Date.now() + m.clockOffset);
+    const v = [d.getSeconds(), d.getMinutes(), d.getHours(), d.getDay() + 1, d.getDate(), d.getMonth() + 1, d.getFullYear() % 100];
+    v.forEach((x, i) => { ram[RTCB + i] = bcd(x); });
+    cpu.cy = 0; cpu.rts();
+  };
+  const rtcSet = () => {
+    const g = i => unbcd(ram[RTCB + i]);
+    const t = new Date(2000 + g(6), g(5) - 1, g(4), g(2), g(1), g(0));
+    m.clockOffset = t.getTime() - Date.now();
+    cpu.cy = 0; cpu.rts();
+  };
+  // the jump table entries, and the routines themselves (TI calls them directly)
+  hooks.set(0xE4F9, rtcGet); hooks.set(0xE6E7, rtcGet);
+  hooks.set(0xE4FC, rtcSet); hooks.set(0xE718, rtcSet);
+  const hookAt = new Uint8Array(0x10000);
+  for (const a of hooks.keys()) hookAt[a] = 1;
+
+  m.run = cycles => {
+    const end = cpu.cycles + cycles;
+    while (cpu.cycles < end) {
+      const pc = cpu.pc;
+      if (pc >= 0xD000) { if (pc < 0xE000) inDx = 1; }
+      else if (pc < 0xC000) inDx = 0;
+      if (hookAt[pc]) { hooks.get(pc)(); cpu.cycles += 20; continue; }
+      cpu.step();
+      if (cpu.stopped) break;
+    }
+  };
+  m.waitingForKey = () => m.starve > 50;
+  m.reset = cold => {
+    if (cold) { ram.fill(0); m.rdisk.fill(0); m.sd.powerOn(); }
+    fbank = 0; osi = 0; kbinv = 0; inDx = 0; orb = 0; ddrb = 0; okLatch = 0xFF;
+    m.term.reset();
+    m.rx.length = 0;
+    cpu.reset();
+  };
+  m.key = code => { m.rx.push(code & 0xFF); };
+  m.reset(true);
+}
+
+if (typeof module !== 'undefined') module.exports = { SBCMachine, SDCard, CARD };

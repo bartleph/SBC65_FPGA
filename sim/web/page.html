@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBC65 FPGA Simulator</title>
+<meta name="description" content="Run the SBC65 FPGA 65C02 computer in your browser: the 65C02D V4.2 ROM DOS, BASIC, Forth, CALC65, DB65, WP65, ASM65, BUG65, ADV65, MicroChess and Space Invaders.">
+<style>
+:root {
+  --bg: #f4f2ec; --panel: #ffffff; --ink: #1d1f22; --muted: #5f6670; --line: #d9d5cb;
+  --accent: #1f6f5c; --accent-ink: #ffffff; --btn: #ece9e1; --btn-ink: #1d1f22;
+  --screen: #000000;
+  --led-off: #3a3f3a; --led-read: #36d26a; --led-write: #ff5a4a;
+  --radius: 10px; --mono: ui-monospace, "Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Menlo", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --panel: #1e2125; --ink: #e8e6e1; --muted: #a0a7b0; --line: #33373d;
+    --accent: #3fb293; --accent-ink: #0d1411; --btn: #2a2e33; --btn-ink: #e8e6e1;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 40px; }
+header h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: .01em; }
+header p { margin: 0 0 16px; color: var(--muted); max-width: 70em; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); }
+.toolbar .sep { flex: 1 1 auto; }
+button, select, .filebtn {
+  font: 13px/1 var(--sans); color: var(--btn-ink); background: var(--btn); border: 1px solid var(--line);
+  border-radius: 7px; padding: 7px 10px; cursor: pointer; white-space: nowrap;
+}
+button:hover, .filebtn:hover { border-color: var(--accent); }
+button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#screenbox { position: relative; background: var(--screen); padding: 14px; display: flex; justify-content: center; cursor: text; }
+#screen { width: 100%; max-width: 960px; aspect-ratio: 4 / 3; image-rendering: pixelated; display: block; }
+#screenbox.blur::after { content: "Click the screen to type"; position: absolute; right: 18px; bottom: 10px; color: #8a8f96; font: 12px var(--sans); }
+#kbd { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; font-size: 16px; }
+.status { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 10px; font: 12px/1.4 var(--mono); color: var(--muted); border-top: 1px solid var(--line); }
+.status b { color: var(--ink); font-weight: 600; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
+.keys button { font-family: var(--mono); padding: 6px 9px; }
+.side { padding: 10px; display: grid; gap: 8px; }
+.side h2 { font-size: 1rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+.led { width: 10px; height: 10px; border-radius: 50%; background: var(--led-off); flex: none; display: inline-block; }
+.led.read { background: var(--led-read); box-shadow: 0 0 6px var(--led-read); }
+.led.write { background: var(--led-write); box-shadow: 0 0 6px var(--led-write); }
+.drive { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.drive summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+.drive .letter { font: 700 15px var(--mono); }
+.drive .name { color: var(--muted); font-size: 13px; }
+.drive table { width: 100%; border-collapse: collapse; font: 12px/1.35 var(--mono); margin-top: 4px; }
+.drive td { padding: 1px 2px; }
+.drive td:last-child { text-align: right; color: var(--muted); }
+.cardbtns { display: flex; flex-wrap: wrap; gap: 4px; }
+.cardbtns button, .cardbtns .filebtn { padding: 5px 7px; font-size: 12px; }
+.note { font-size: 12px; color: var(--muted); }
+input[type=file] { display: none; }
+.help { margin-top: 16px; padding: 14px 18px; }
+.help h2 { font-size: 1.1rem; margin: 4px 0 8px; }
+.help h3 { font-size: .95rem; margin: 14px 0 4px; }
+.help code, .help kbd { font: 13px var(--mono); background: var(--btn); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.help ul { padding-left: 20px; margin: 4px 0; }
+.help .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 24px; }
+@media (max-width: 900px) { .help .cols { grid-template-columns: 1fr; } }
+.help table { border-collapse: collapse; margin: 6px 0 12px; font-size: 13.5px; }
+.help th, .help td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+.help details > summary { cursor: pointer; font-weight: 600; margin-top: 10px; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: .95; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SBC65 FPGA Simulator</h1>
+    <p>The 65C02 computer from the <a href="https://github.com/bartleph/SBC65_FPGA">SBC65_FPGA</a> project, as it runs on the QMTECH 10CL025 board: the 65C02D V4.2 DOS in ROM, BASIC, Forth, the colour VGA screen, an SD card with sixteen drives, and the start-up menu. Click the screen and pick from the menu.</p>
+  </header>
+
+  <div class="layout">
+    <section class="panel" aria-label="Computer">
+      <div class="toolbar">
+        <button id="bReset" title="Reset (F10): the menu comes back, RAM is kept">Reset (F10)</button>
+        <button id="bPower" title="Power off and on: RAM is cleared">Power cycle</button>
+        <select id="speed" title="CPU speed" aria-label="CPU speed">
+          <option value="1000000" selected>1 MHz (real)</option>
+          <option value="2000000">2 MHz</option>
+          <option value="4000000">4 MHz</option>
+          <option value="0">Full speed</option>
+        </select>
+        <button id="bCaps" class="on" title="Caps Lock: letters in capitals, as the DOS and BASIC expect">CAPS</button>
+        <span class="sep"></span>
+        <label class="filebtn" title="Type a text file into the computer: a BASIC listing, Forth source, or an Intel HEX file after HL">Type a file…<input type="file" id="fType" accept=".txt,.bas,.fth,.hex,.asm,text/plain"></label>
+        <button id="bCopy" title="Copy the text on the screen">Copy screen</button>
+      </div>
+      <div id="screenbox">
+        <canvas id="screen" width="640" height="480" aria-label="VGA screen"></canvas>
+        <textarea id="kbd" aria-label="Keyboard" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+      </div>
+      <div class="keys" aria-label="Special keys">
+        <button data-k="27" title="Escape">ESC</button>
+        <button data-k="3" title="Ctrl-C: break">^C</button>
+        <button data-k="8" title="Backspace">BS</button>
+        <button data-k="9" title="Tab">TAB</button>
+        <button data-k="up" title="Cursor up">↑</button>
+        <button data-k="down" title="Cursor down">↓</button>
+        <button data-k="left" title="Cursor left">←</button>
+        <button data-k="right" title="Cursor right">→</button>
+        <button data-k="13" title="Return">RETURN</button>
+      </div>
+      <div class="status"><span>CPU <b id="sHz">–</b></span><span>PC <b id="sPC">–</b></span><span id="sPaste"></span></div>
+    </section>
+
+    <aside class="panel side" aria-label="SD card">
+      <h2><span class="led" id="led"></span>SD card</h2>
+      <div id="drives"></div>
+      <div class="cardbtns">
+        <button id="bSaveCard" title="Download the card as an image file (the same format as hfe2sd -r)">Download card</button>
+        <label class="filebtn" title="Use a card image: one made with hfe2sd -r from a real card, or one you downloaded here">Load card…<input type="file" id="fCard" accept=".img,application/octet-stream"></label>
+        <button id="bDemoCard" title="Put the original demo card back">Demo card</button>
+      </div>
+      <div class="note">The card is kept in this browser between visits. A card image from <code>hfe2sd -r</code> works here, and one downloaded here can be written to a real card with <code>hfe2sd -w</code>.</div>
+    </aside>
+  </div>
+
+  <section class="panel help">
+    <h2>Getting started</h2>
+    <div class="cols">
+      <div>
+        <h3>The menu</h3>
+        <ul>
+          <li>Press a number to start a program; it comes back to the menu when you quit it.</li>
+          <li><kbd>D</kbd> gives the DOS prompt <code>A*</code>; <code>MN</code> brings the menu back.</li>
+          <li>The menu is the WP65 document <code>MENU</code> on drive A: load it in WP65 (<kbd>^KL</kbd>) to change it.</li>
+        </ul>
+        <h3>At the DOS prompt</h3>
+        <ul>
+          <li><code>DI</code> the directory, <code>DI C</code> drive C</li>
+          <li><code>SE C</code> select drive C, <code>TI</code> the clock</li>
+          <li><code>MR CHESS.APP</code> load and run a program</li>
+          <li><code>MD E000</code> dump memory, <code>MO</code> the mounts</li>
+        </ul>
+      </div>
+      <div>
+        <h3>BASIC and Forth</h3>
+        <ul>
+          <li><code>RUN"PRIMES.BAS"</code>, <code>RUN"GUESS.BAS"</code>, <code>RUN"DIRED.BAS"</code> (the directory editor, in colour)</li>
+          <li><code>!DIR</code>, <code>!SE C</code>: DOS commands from BASIC; <code>EXIT</code> back to the DOS</li>
+          <li><code>!MR BTOOLS</code> then <code>!NUM</code>, <code>!AUTO</code>, <code>!VARS</code></li>
+          <li>Forth: <code>USE DEMO.FTH 0 LOAD</code>, then <code>5 TRIANGLE</code>, <code>15 FIB</code>; <code>BYE</code></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Games</h3>
+        <ul>
+          <li><b>MicroChess</b>: type a move as four digits (from row, col, to row, col, e.g. <code>6343</code>), Enter, then <kbd>P</kbd> for the computer's reply.</li>
+          <li><b>Space Invaders</b>: <kbd>Z</kbd> <kbd>X</kbd> move, <kbd>Space</kbd> fires, <kbd>Esc</kbd> quits.</li>
+          <li><b>ADV65</b>: <kbd>L</kbd> and <code>CAVEGAME</code> loads the Little Cave adventure, <kbd>P</kbd> plays it. <kbd>C</kbd> and <code>CAVE</code> compiles the script.</li>
+        </ul>
+      </div>
+    </div>
+    <h3>Keys</h3>
+    <p>The PC keyboard is the computer's PS/2 keyboard: Return, Backspace, Esc, Tab, the arrow keys and Ctrl+letter work as on the board. <kbd>F10</kbd> resets the computer and <kbd>F9</kbd> changes the default text colour (white, green, amber). Paste (Ctrl-V) or <b>Type a file</b> types text in at the computer's own speed, so a BASIC listing or an Intel HEX file for <code>HL</code> can be sent in.</p>
+    <h3>What is simulated</h3>
+    <p>The 65C02, 48K of RAM, the ROM ($C100-$FFFF and Forth at $A000), the console ACIA, the colour VGA terminal, the SD card (bit-banged through the VIA, so the ROM's own driver runs), the RAM disk, the bank latch with OSI mode (screen at $D000 and keyboard at $DF00) and the clock (it reads the PC's time; <code>TI</code> sets it). Programs that need the serial line to a PC, such as XM65, are not useful here.</p>
+    <details><summary>The DOS commands</summary>
+      <div id="cmdlist">%%COMMANDS%%</div>
+    </details>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+%%CPU%%
+</script>
+<script>
+%%TERM%%
+</script>
+<script>
+%%MACHINE%%
+</script>
+<script>
+const ROM_GZ = "%%ROM%%";
+const FONT_GZ = "%%FONT%%";
+const CARD_GZ = "%%CARD%%";
+</script>
+<script>
+%%UI%%
+</script>
+</body>
+</html>
