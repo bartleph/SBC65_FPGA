@@ -1146,8 +1146,8 @@ package rom_image_pkg is
     x"B6",x"CF",x"68",x"20",x"41",x"E8",x"20",x"D6",x"EA",x"1B",x"5B",x"30",x"6D",x"00",x"A0",x"00",  -- $E6D0
     x"60",x"FF",x"FF",x"FF",x"4C",x"6C",x"C1",x"20",x"46",x"E7",x"B0",x"1A",x"20",x"FF",x"E4",x"A9",  -- $E6E0
     x"D1",x"20",x"1F",x"E5",x"B0",x"10",x"A0",x"00",x"C0",x"06",x"20",x"0C",x"E6",x"99",x"3E",x"2E",  -- $E6F0
-    x"C8",x"C0",x"07",x"D0",x"F3",x"18",x"08",x"20",x"0F",x"E5",x"28",x"60",x"FF",x"FF",x"FF",x"FF",  -- $E700
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"4C",x"51",x"C1",x"20",x"46",x"E7",x"B0",x"E9",x"A0",x"00",x"B9",  -- $E710
+    x"C8",x"C0",x"07",x"D0",x"F3",x"18",x"08",x"20",x"0F",x"E5",x"28",x"60",x"20",x"C6",x"D1",x"B0",  -- $E700
+    x"02",x"A9",x"E1",x"B8",x"60",x"4C",x"51",x"C1",x"20",x"46",x"E7",x"B0",x"E9",x"A0",x"00",x"B9",  -- $E710
     x"3E",x"2E",x"20",x"1F",x"E5",x"C8",x"C0",x"07",x"D0",x"F5",x"18",x"80",x"D9",x"20",x"D6",x"EA",  -- $E720
     x"4E",x"4F",x"20",x"43",x"4C",x"4F",x"43",x"4B",x"0D",x"0A",x"00",x"60",x"FF",x"FF",x"FF",x"FF",  -- $E730
     x"FF",x"18",x"60",x"4C",x"0D",x"C1",x"20",x"FF",x"E4",x"A9",x"D0",x"20",x"1F",x"E5",x"B0",x"B6",  -- $E740
@@ -1431,7 +1431,7 @@ package rom_image_pkg is
     x"DA",x"E6",x"F5",x"22",x"61",x"DA",x"E4",x"F8",x"22",x"F7",x"5A",x"EA",x"FF",x"FF",x"A1",x"00",  -- $F8A0
     x"7D",x"FA",x"E7",x"A4",x"00",x"7B",x"11",x"EC",x"AA",x"00",x"4E",x"CB",x"E7",x"BE",x"00",x"7D",  -- $F8B0
     x"FA",x"E7",x"FF",x"FF",x"C8",x"20",x"61",x"DA",x"E4",x"CB",x"20",x"F7",x"5A",x"EA",x"D2",x"20",  -- $F8C0
-    x"7D",x"FA",x"E7",x"D8",x"20",x"50",x"B3",x"EA",x"E0",x"20",x"3D",x"C7",x"E3",x"49",x"21",x"F7",  -- $F8D0
+    x"7D",x"FA",x"E7",x"D8",x"20",x"50",x"B3",x"EA",x"E0",x"20",x"3D",x"0C",x"E7",x"49",x"21",x"F7",  -- $F8D0
     x"5A",x"EA",x"FF",x"FF",x"9D",x"2E",x"CC",x"54",x"E1",x"A2",x"2E",x"20",x"A8",x"E1",x"B3",x"2E",  -- $F8E0
     x"F7",x"5A",x"EA",x"C2",x"2E",x"67",x"24",x"F0",x"C8",x"2E",x"0C",x"DC",x"EC",x"E7",x"2E",x"F7",  -- $F8F0
     x"5A",x"EA",x"4D",x"2F",x"ED",x"BD",x"EC",x"5F",x"2F",x"54",x"CD",x"E4",x"62",x"2F",x"F7",x"5A",  -- $F900
