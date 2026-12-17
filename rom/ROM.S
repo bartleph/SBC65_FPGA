@@ -4726,6 +4726,7 @@ CDIHEAD: lda #'6'                         ; (from DI) the heading in cyan
         .include "DOSX.S"
 .endscope
 DILETG = DOSX::DILET
+KEYGETG = DOSX::KEYGET
 ; DOSX helpers used by code earlier in the ROM
 DX_SERIN  = DOSX::SERIN
 DX_SERHB  = DOSX::SERHB
@@ -5699,6 +5700,14 @@ RTCGET: jsr RTCADR
 RTCX:   php
         jsr I2STO
         plp
+        rts
+; BASIC'S CTRL-C TEST (PATCHED IN AT $20E0): A KEY IF ONE IS WAITING,
+; ELSE $E1 AS BEFORE, V CLEAR. (THE OLD STUB AT $E3C7 ONLY DID CLV, SO
+; CTRL-C WAS SEEN ONLY WHILE A PROGRAM WAS PRINTING.)
+BCTRLC: jsr KEYGETG
+        bcs @k
+        lda #$E1
+@k:     clv
         rts
 .endif
         .res $E715 - *, $FF
@@ -8126,7 +8135,11 @@ PATCH_F8C4:
         .word $EAB3
         .word $20E0                       ; $F8D8
         .byte $3D     ; was $3D
+.if FPGA48
+        .word BCTRLC                      ; BASIC CTRL-C TEST
+.else
         .word $E3C7
+.endif
         .word $2149                       ; $F8DD
         .byte $F7     ; was $F7
         .word SWAPZP
