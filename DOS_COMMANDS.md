@@ -34,6 +34,8 @@ In BASIC, a line that starts with `!` is a DOS command, so `!DIR`, `!SE B` or `!
 
 `!` followed by a line number, or on its own, is still BASIC's line editor (`EDIT`).
 
+In the line editor (`EDIT 100` or `!100`) the line is shown with the cursor at the end. The arrow keys move the cursor: Left and Right by one character, Up to the start of the line, Down to the end. Typing inserts at the cursor, Delete removes the character under it, and Return keeps the whole line. Backspace moves left (it is the editor's Ctrl-H); the old keys Ctrl-H, Ctrl-P, Ctrl-F and Ctrl-R still work.
+
 With BTOOLS loaded (`!MR BTOOLS`, see `btools/README.md`), BASIC also has `!NUM`, `!AUTO`, `!VARS`, `!XREF` and `!TRACE`. The DOS hands a command it doesn't know to a program in RAM that has put `BT65` and a `JMP` at `$BFF0`; otherwise it is `ERR #7` as before.
 
 ### HL formats

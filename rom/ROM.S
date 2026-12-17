@@ -5306,6 +5306,48 @@ L_E425:
 ; SEEK - step to track A (BCD). ERR #8 if not 00-39, ERR #6 drive not ready
 SEEK:
         jmp SD_SEEK                       ; $E435  (SD) was STA SECPGS / PHA
+.if FPGA48
+; ----------------------------------------------------------------------
+; BASIC'S LINE EDITOR (EDIT n / !n) - IN THE SPACE OF THE OLD FLOPPY SEEK
+;
+; EDLIST - THE EDITOR LISTS THE LINE WITH BASIC'S LIST CODE, WHOSE END
+; PUTS BACK THE INPUT/OUTPUT MASKS SAVED BY THE LIST COMMAND ($21D5,
+; $21DA). THE EDITOR DOESN'T GO THROUGH THE LIST COMMAND, SO UNTIL A LIST
+; HAD BEEN DONE THEY WERE 0 AND THE COMPUTER HUNG. SAVE THEM HERE. ALSO
+; SET UP THE EDITOR'S MOVE-LEFT/RIGHT KEYS AS IF THEY HAD BEEN USED, SO
+; THE ARROWS WORK STRAIGHT AWAY.
+EDLIST: lda INMASK
+        sta $21D5
+        lda OUTMASK
+        sta $21DA
+        lda $375A                         ; MOVE-RIGHT KEY NOT LEARNT YET:
+        bne @r                            ;  CTRL-P
+        lda $3758
+        sta $375A
+@r:     lda $375B                         ; MOVE-LEFT: CTRL-H
+        sta $375C
+        jmp $06D8                         ; LIST THE LINE
+
+; EDKEY - THE NEXT KEY FOR THE EDITOR. AN ARROW (ESC [ x OR ESC O x)
+; BECOMES ONE OF THE EDITOR'S OWN KEYS FROM ITS TABLE AT $3758: LEFT =
+; MOVE LEFT (CTRL-H), RIGHT = MOVE RIGHT (CTRL-P), UP = START OF THE LINE
+; (CTRL-F), DOWN = END OF THE LINE (CTRL-R). Y IS KEPT.
+EDKEY:  jsr $0587                         ; BASIC'S GET-A-KEY
+        cmp #$1B
+        bne @x
+        phy
+        jsr INCHR                         ; "[" OR "O" - RAW, NOT THROUGH THE DOS'S
+        jsr INCHR                         ;  SPECIAL KEYS ("[" STARTS AN INDIRECT
+        ply                               ;  FILE THERE). THEN A B C OR D
+        and #3                            ; D=0 A=1 B=2 C=3
+        tax
+        lda EDKT,x
+        tax
+        lda $3700,x
+@x:     rts
+EDKT:   .byte <$375B, <$3760, <$3762, <$375A ; LEFT UP DOWN RIGHT
+        .res $E479 - *, $FF
+.else
         bit $E417                         ; $E438  2C 17 E4
         beq L_E441                        ; $E43B  F0 04
         and #$06                          ; $E43D  29 06
@@ -5343,6 +5385,7 @@ L_E46E:
         sta CURTRK                        ; $E472  8D 5D 26
         cld                               ; $E475  D8
         jmp L_E45A                        ; $E476  4C 5A E4
+.endif
 L_E479:
         lda SECPGS                        ; $E479  A5 FA
         asl a                             ; $E47B  0A
@@ -6686,7 +6729,11 @@ L_ED67:
         sty $376F                         ; $ED69  8C 6F 37
         iny                               ; $ED6C  C8
         sty $16                           ; $ED6D  84 16
+.if FPGA48
+        jsr EDLIST                        ; $ED6F  FPGA: LIST THE LINE SAFELY
+.else
         jsr $06D8                         ; $ED6F  20 D8 06
+.endif
         ldy #$FF                          ; $ED72  A0 FF
         sty $376D                         ; $ED74  8C 6D 37
         iny                               ; $ED77  C8
@@ -6792,7 +6839,12 @@ L_EE3F:
         lda ($EE),y                       ; $EE3F  B1 EE
         cmp $3767                         ; $EE41  CD 67 37
         beq L_EE4F                        ; $EE44  F0 09
+.if FPGA48
+        lda ($EE),y                       ; $EE46  FPGA: MOVE RIGHT BY ECHOING THE
+        nop                               ;        LINE'S OWN CHARACTER
+.else
         lda $375A                         ; $EE46  AD 5A 37
+.endif
         iny                               ; $EE49  C8
         jsr $0AEE                         ; $EE4A  20 EE 0A
         bne L_EE3F                        ; $EE4D  D0 F0
@@ -6828,7 +6880,11 @@ L_EE76:
         sta ($EE),y                       ; $EE7C  91 EE
 L_EE7E:
         sty $3768                         ; $EE7E  8C 68 37
+.if FPGA48
+        jsr EDKEY                         ; $EE81  FPGA: THE ARROW KEYS TOO
+.else
         jsr $0587                         ; $EE81  20 87 05
+.endif
         cmp $375B                         ; $EE84  CD 5B 37
         bne L_EE8C                        ; $EE87  D0 03
         jmp L_EF33                        ; $EE89  4C 33 EF
@@ -6982,8 +7038,14 @@ L_EF9B:
         beq L_EF83                        ; $EFA0  F0 E1
         cpy $3768                         ; $EFA2  CC 68 37
         bcs L_EF83                        ; $EFA5  B0 DC
+.if FPGA48
+        lda ($EE),y                       ; $EFA7  FPGA: MOVE RIGHT BY ECHOING THE
+        iny                               ;        LINE'S OWN CHARACTER (CTRL-P
+        nop                               ;        DOES NOTHING ON THIS SCREEN)
+.else
         iny                               ; $EFA7  C8
         lda $375A                         ; $EFA8  AD 5A 37
+.endif
         jsr $0AEE                         ; $EFAB  20 EE 0A
         bne L_EF9B                        ; $EFAE  D0 EB
 L_EFB0:
