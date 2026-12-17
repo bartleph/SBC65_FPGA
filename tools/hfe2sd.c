@@ -21,6 +21,13 @@
  * only accepted if slot 0 holds an OS-65D disk with a directory):
  *     hfe2sd -i \\.\PhysicalDrive2
  *
+ * Back up a whole card to an image file, or write an image back:
+ *     hfe2sd -r \\.\PhysicalDrive2 backup.img       card -> image file
+ *     hfe2sd -w \\.\PhysicalDrive2 backup.img       image file -> card
+ *   Only the label and the slots in use are copied. -r needs an SBC65
+ *   card; -w needs an SBC65 image, and (Windows) only writes to a drive
+ *   that is removable, USB, SD or MMC, so the Windows disk is refused.
+ *
  * Find the card (Windows, as administrator): lists each physical drive
  * with its size, and marks cards made by hfe2sd:
  *     hfe2sd -d
@@ -354,6 +361,8 @@ static void usage(void)
         "       hfe2sd card.img 0=PBDOS.HFE 12=WORK.HFE        new image, chosen slots\n"
         "       hfe2sd -a card 12=WORK.HFE [n=file ...]        add/replace (n=- empties)\n"
         "       hfe2sd -l card                                  list the slots\n"
+        "       hfe2sd -r card backup.img                       back up a card to an image\n"
+        "       hfe2sd -w card backup.img                       write an image back to a card\n"
         "       hfe2sd -d                                       list the drives (Windows)\n"
         "       hfe2sd -i card                                  label a card from an older hfe2sd\n"
         "  card = an image file, or the SD card itself as \\\\.\\PhysicalDriveN\n");
@@ -374,7 +383,7 @@ static int list_card(const char *path)
     printf("%s: %d slot(s)\n", path, nslots);
     for (s = 0; s < nslots; s++) {
         long base = FIRST + s * SLOTBLKS;
-        int k, shown = 0;
+        int k, shown = 0, col;
         if (!rdblk(f, base + sblk(12, 1, 0), info, 1)) break;
         if (info[0] != 0xA5) {
             if (!rdblk(f, base + sblk(0, 1, 0), info, 1) || info[0] != 0xA5) continue;
@@ -382,21 +391,28 @@ static int list_card(const char *path)
         }
         used++;
         printf("  %3d ", s);
+        col = 6;
         for (k = 1; k <= 2; k++) {               /* directory: track 12 sectors 1-2 */
             int e;
             if (!rdblk(f, base + sblk(12, k, 0), info, 1) || info[0] != 0xA5) continue;
             if (!rdblk(f, base + sblk(12, k, 1), dir, 1)) continue;
-            for (e = 0; e < 16 && shown < 4; e++) {
+            for (e = 0; e < 16; e++) {           /* every file, wrapped at 78 */
                 char nm[15];
-                int c;
+                int c, len;
                 if (dir[e * 16] == '#') continue;
                 memcpy(nm, dir + e * 16, 14); nm[14] = 0;
                 for (c = 13; c >= 0 && nm[c] == ' '; c--) nm[c] = 0;
+                len = (int)strlen(nm);
+                if (shown > 0 && col + 1 + len > 78) {
+                    printf("\n      ");
+                    col = 6;
+                }
                 printf(" %s", nm);
+                col += 1 + len;
                 shown++;
             }
         }
-        printf("%s\n", shown == 4 ? " ..." : "");
+        printf("%s\n", shown == 0 ? " (empty)" : "");
     }
     printf("%d slot(s) in use\n", used);
     card_close(f);
@@ -512,6 +528,104 @@ static int label_card(const char *path)
     return 0;
 }
 
+/* ---- -r / -w: whole card <-> image file ------------------------------- */
+#define CHUNK 128L                               /* blocks per transfer, 64 KB */
+static unsigned char chunkbuf[CHUNK * BLK];
+
+#ifdef _WIN32
+/* 1 if the drive is removable, USB, SD or MMC (never the Windows disk) */
+static int safe_drive(CARD *c, const char *path)
+{
+    STORAGE_PROPERTY_QUERY q;
+    unsigned char out[1024];
+    STORAGE_DEVICE_DESCRIPTOR *d = (STORAGE_DEVICE_DESCRIPTOR *)out;
+    DWORD got;
+    if (c->h == INVALID_HANDLE_VALUE) return 1;  /* an image file */
+    memset(&q, 0, sizeof q);
+    q.PropertyId = StorageDeviceProperty;
+    q.QueryType = PropertyStandardQuery;
+    if (!DeviceIoControl(c->h, IOCTL_STORAGE_QUERY_PROPERTY, &q, sizeof q,
+                         out, sizeof out, &got, NULL)) {
+        winerr(path);
+        return 0;
+    }
+    if (d->RemovableMedia || d->BusType == BusTypeUsb || d->BusType == BusTypeSd ||
+        d->BusType == BusTypeMmc)
+        return 1;
+    fprintf(stderr, "%s is not a removable, USB or SD drive - refused\n", path);
+    return 0;
+}
+#endif
+
+static int copy_blocks(CARD *from, CARD *to, long nblk)
+{
+    long b, n, dots = 0;
+    for (b = 0; b < nblk; b += n) {
+        n = nblk - b < CHUNK ? nblk - b : CHUNK;
+        if (!rdblk(from, b, chunkbuf, n)) {
+            fprintf(stderr, "\nread failed at block %ld\n", b);
+            return 0;
+        }
+        if (!wrblk(to, b, chunkbuf, n)) {
+            fprintf(stderr, "\nwrite failed at block %ld\n", b);
+            return 0;
+        }
+        if (b * 40 / nblk > dots) { putchar('.'); fflush(stdout); dots++; }
+    }
+    printf("\n");
+    return 1;
+}
+
+static int backup_card(const char *card, const char *img)
+{
+    CARD src, dst;
+    FILE *f;
+    int nslots;
+    long nblk;
+    if (!card_open(&src, card, 0)) return 1;
+    if (!read_label(&src, &nslots)) {
+        fprintf(stderr, "%s: no SBC65 card label\n", card);
+        card_close(&src); return 1;
+    }
+    nblk = FIRST + nslots * SLOTBLKS;
+    f = fopen(img, "wb");                        /* create / empty it */
+    if (!f) { perror(img); card_close(&src); return 1; }
+    fclose(f);
+    if (!card_open(&dst, img, 1)) { card_close(&src); return 1; }
+    printf("%s -> %s: %d slot(s), %ld bytes\n", card, img, nslots, nblk * BLK);
+    if (!copy_blocks(&src, &dst, nblk)) { card_close(&src); card_close(&dst); return 1; }
+    card_close(&src); card_close(&dst);
+    printf("%s written\n", img);
+    return 0;
+}
+
+static int restore_card(const char *card, const char *img)
+{
+    CARD src, dst;
+    int nslots;
+    long nblk;
+    unsigned char last[BLK];
+    if (!card_open(&src, img, 0)) return 1;
+    if (!read_label(&src, &nslots)) {
+        fprintf(stderr, "%s: not an SBC65 card image\n", img);
+        card_close(&src); return 1;
+    }
+    nblk = FIRST + nslots * SLOTBLKS;
+    if (!rdblk(&src, nblk - 1, last, 1)) {
+        fprintf(stderr, "%s: too short for %d slot(s)\n", img, nslots);
+        card_close(&src); return 1;
+    }
+    if (!card_open(&dst, card, 1)) { card_close(&src); return 1; }
+#ifdef _WIN32
+    if (!safe_drive(&dst, card)) { card_close(&src); card_close(&dst); return 1; }
+#endif
+    printf("%s -> %s: %d slot(s), %ld bytes\n", img, card, nslots, nblk * BLK);
+    if (!copy_blocks(&src, &dst, nblk)) { card_close(&src); card_close(&dst); return 1; }
+    card_close(&src); card_close(&dst);
+    printf("%s written\n", card);
+    return 0;
+}
+
 /* ---- -d: list the physical drives (Windows) -------------------------- */
 static int list_drives(void)
 {
@@ -556,6 +670,10 @@ int main(int argc, char *argv[])
         return list_drives();
     if (argc >= 3 && strcmp(argv[1], "-i") == 0)
         return label_card(argv[2]);
+    if (argc >= 4 && strcmp(argv[1], "-r") == 0)
+        return backup_card(argv[2], argv[3]);
+    if (argc >= 4 && strcmp(argv[1], "-w") == 0)
+        return restore_card(argv[2], argv[3]);
     if (argc >= 3 && strcmp(argv[1], "-l") == 0)
         return list_card(argv[2]);
     if (argc >= 4 && strcmp(argv[1], "-a") == 0)
