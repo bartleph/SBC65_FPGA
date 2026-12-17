@@ -111,6 +111,10 @@ Its keyboard code needed no change, because the C1P matrix and polarity are the 
 
 `games/invaders/` is a Space Invaders clone in machine code for OSI mode. Load `INVADERS.HEX` with `HL`, then type `GO 4000`. See [games/invaders/README.md](games/invaders/README.md).
 
+### Example: MicroChess
+
+`games/chess/` is Peter Jennings' MicroChess (1976) with a colour board. Load `CHESS.HEX` with `HL`, then type `GO 3B00`. See [games/chess/README.md](games/chess/README.md).
+
 ### OSI character set
 
 The 2K character ROM (`rtl/font_pkg.vhd`) holds the terminal's own letters at `$20-$7F` and the OSI graphics at `$00-$1F` and `$80-$FF`, taken from a dump of a Compukit UK101 AM2716 character generator (`rom/osi/AM2716_CHARGEN.BIN`), the UK101's copy of the OSI character set. Terminal mode makes its inverse video in logic, so it no longer needs those slots. The UK101 ROM stores bit 0 as the leftmost pixel, so it is built with `--mirror`:
@@ -299,6 +303,7 @@ All set in `sbc65.qsf`.
 | `asm65/` | ASM65 editor and 65C02 macro assembler: source, `ASM65.HEX`, guide, emulator tests (checked against ca65) |
 | `btools/` | BTOOLS: `!NUM`, `!AUTO`, `!VARS`, `!XREF` and `!TRACE` for BASIC: source, `BTOOLS.HEX`, guide, emulator tests (with the real BASIC) |
 | `games/invaders/` | Space Invaders for OSI mode: source (ca65 and OSI Assembler), `INVADERS.HEX` |
+| `games/chess/` | MicroChess with a colour board: source (ca65), `CHESS.HEX` |
 | `forth/` | `COLOUR.FTH`: colour words for the ROM's Forth (`PEN`, `PAPER`, `BRIGHT`, `NORMAL`, `CLS`, `AT`) |
 | `sim/` | GHDL testbenches and run scripts (`run_c25.sh` for the 10CL025 build, with an SDRAM model) |
 
