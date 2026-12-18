@@ -36,6 +36,8 @@ In BASIC, a line that starts with `!` is a DOS command, so `!DIR`, `!SE B` or `!
 
 In the line editor (`EDIT 100` or `!100`) the line is shown with the cursor at the end. The arrow keys move the cursor: Left and Right by one character, Up to the start of the line, Down to the end. Typing inserts at the cursor, Delete removes the character under it, and Return keeps the whole line. Backspace moves left (it is the editor's Ctrl-H); the old keys Ctrl-H, Ctrl-P, Ctrl-F and Ctrl-R still work. BASIC's `Ok` prompt and `INPUT` use the same editor, so the arrows work there too. At the `A*` prompt the arrow keys are ignored.
 
+**Full-screen editing (10CL025 board).** In BASIC, Up or Down takes the cursor off the line you are typing: the arrow keys then move it anywhere on the screen, typing overwrites what is there, and Backspace or Delete rubs out to the left. Return takes the whole screen line the cursor is on as the line typed, so you can `LIST`, move up to a line, change it and press Return to store it (then carry on with the next line). ESC on its own gives up and enters nothing. On the 10CL006 board, Up and Down go to the start and end of the line instead.
+
 With BTOOLS loaded (`!MR BTOOLS`, see `btools/README.md`), BASIC also has `!NUM`, `!AUTO`, `!VARS`, `!XREF` and `!TRACE`. The DOS hands a command it doesn't know to a program in RAM that has put `BT65` and a `JMP` at `$BFF0`; otherwise it is `ERR #7` as before.
 
 ### HL formats

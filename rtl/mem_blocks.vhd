@@ -76,6 +76,32 @@ begin
   end process;
 end architecture;
 
+-------------------------------------------------------------------- romblk_x
+-- The extension ROM, $A000-$BFFF when bank latch bit 3 is set (10CL025
+-- build only; the 10CL006 has no M9K blocks left for it).
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.rom_image_pkg.all;
+
+entity romblk_x is
+  port (
+    clk  : in  std_logic;
+    addr : in  std_logic_vector(12 downto 0);
+    dout : out std_logic_vector(7 downto 0)
+  );
+end entity;
+
+architecture rtl of romblk_x is
+begin
+  process (clk)
+  begin
+    if rising_edge(clk) then
+      dout <= ROM_X(to_integer(unsigned(addr)));
+    end if;
+  end process;
+end architecture;
+
 -------------------------------------------------------------------- romblk_cd
 -- $C000-$DFFF in one 8K block ($C000-$C0FF is not decoded: I/O hole).
 -- All three ROMs are 8K deep, so when Quartus packs them side by side
