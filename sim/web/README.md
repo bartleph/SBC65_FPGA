@@ -18,6 +18,7 @@ It needs `python3` and `node`. The result is about 200 KB and has everything ins
 | RAM disk `$C0C0` | 64K |
 | Bank latch `$C0A0` | Forth ROM, OSI mode (screen at `$D000`, keyboard matrix at `$DF00` as in `rtl/osi_kbd.vhd`), the extension ROM (bit 3) |
 | Screen port `$C0D0` | as on the 10CL025: the cursor position and the screen can be read (BASIC's full-screen editing) |
+| Graphics `$C0E0` | as on the 10CL025: 320 × 200 in 4 colours under the text; `GRDEMO.BAS` on drive A |
 | Clock | the ROM's `RTCGET` / `RTCSET` are trapped and use the PC's clock (`TI` sets an offset) |
 | F10 | reset |
 

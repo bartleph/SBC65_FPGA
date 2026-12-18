@@ -68,6 +68,9 @@
     const cols = osi ? 64 : 80, x0 = osi ? 64 : 0;
     const dflt = DEFAULT[colourSel];
     px.fill(PAL[0]);
+    // the graphics (10CL025): under the text, double size at lines 40-439
+    const gs = m.gfxState(), gon = !osi && (gs.mode & 1), toff = gs.mode & 2, gfx = m.gfx;
+    const gpal = gs.pal.map(i => PAL[i]);
     for (let r = 0; r < 32; r++) {
       const base = ((r + t.top) & 31) << 7;
       for (let c = 0; c < cols; c++) {
@@ -79,8 +82,19 @@
         for (let l = 0; l < 15; l++) {
           let bits = font[g + (l === 14 ? 7 : l >> 1)];
           if (inv) bits = ~bits;
-          let p = (r * 15 + l) * 640 + x0 + c * 8;
-          for (let b = 0x80; b; b >>= 1) px[p++] = bits & b ? fg : bg;
+          const y = r * 15 + l;
+          let p = y * 640 + x0 + c * 8;
+          if (gon && y >= 40 && y < 440) {
+            for (let b = 0x80, k = 0; b; b >>= 1, k++) {
+              const gx = (c * 8 + k) >> 1;                   // graphics x
+              const gv = (gfx[((y - 40) >> 1) * 80 + (gx >> 2)] >> (6 - 2 * (gx & 3))) & 3;
+              px[p++] = (bits & b) && !toff ? fg : (gv || toff ? gpal[gv] : bg);
+            }
+          } else if (toff) {
+            p += 8;
+          } else {
+            for (let b = 0x80; b; b >>= 1) px[p++] = bits & b ? fg : bg;
+          }
         }
       }
     }

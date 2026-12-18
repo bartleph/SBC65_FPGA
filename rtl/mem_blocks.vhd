@@ -2,7 +2,7 @@
 -- mem_blocks.vhd - memories written to Quartus's own inference templates
 -- so each one maps onto M9K block RAM:
 --
---   tdpram    true dual-port RAM, single clock           (screen RAM)
+--   tdpram    true dual-port RAM, single clock      (screen RAM, graphics)
 --   romblk_a    8K ROM $A000-$BFFF  \
 --   romblk_cd   8K ROM $C000-$DFFF   > from rom_image_pkg
 --   romblk_e    8K ROM $E000-$FFFF  /
@@ -15,7 +15,8 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
 entity tdpram is
-  generic (ABITS : natural := 11);
+  generic (ABITS : natural := 11;
+           INIT  : std_logic_vector(7 downto 0) := x"20");
   port (
     clk    : in  std_logic;
     -- port A (CPU)
@@ -31,7 +32,7 @@ end entity;
 
 architecture rtl of tdpram is
   type mem_t is array (0 to 2**ABITS - 1) of std_logic_vector(7 downto 0);
-  shared variable mem : mem_t := (others => x"20");   -- screen starts blank
+  shared variable mem : mem_t := (others => INIT);    -- screen starts blank
 begin
   port_a : process (clk)
   begin
@@ -77,8 +78,8 @@ begin
 end architecture;
 
 -------------------------------------------------------------------- romblk_x
--- The extension ROM, $A000-$BFFF when bank latch bit 3 is set (10CL025
--- build only; the 10CL006 has no M9K blocks left for it).
+-- The extension ROM, 4K at $D000-$DFFF when bank latch bit 3 is set
+-- (10CL025 build only; the 10CL006 has no M9K blocks left for it).
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -87,7 +88,7 @@ use work.rom_image_pkg.all;
 entity romblk_x is
   port (
     clk  : in  std_logic;
-    addr : in  std_logic_vector(12 downto 0);
+    addr : in  std_logic_vector(11 downto 0);
     dout : out std_logic_vector(7 downto 0)
   );
 end entity;

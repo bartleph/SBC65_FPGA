@@ -20,7 +20,8 @@
 --              daughter board's LEDs, keys and 7-segment display are not
 --              used (their pins are left as inputs, so they stay dark).
 --
--- M9K use: 32 ROM (4 x 8K) + 4 screen + 4 colour + 2 character set = 42 of 66.
+-- M9K use: 28 ROM (3 x 8K + 4K) + 4 screen + 4 colour + 2 character set
+--          + 16 graphics = 54 of 66.
 --
 -- CPU core: cpu65c02_true_cycle by Jens Gutschmidt (OpenCores, GPL v3),
 -- compiled into VHDL library "r65c02_tc".
@@ -113,7 +114,7 @@ architecture rtl of sbc65_c25_top is
 
   -- selects
   type sel_t is (S_SRAM, S_ACIA, S_BANK, S_VIA, S_ROMA, S_ROMX, S_ROMC, S_ROMD, S_ROME,
-                 S_VID, S_KBD, S_I2C, S_RDSK, S_SCRP, S_NONE);
+                 S_VID, S_KBD, S_I2C, S_RDSK, S_SCRP, S_GFX, S_NONE);
   signal fbank : std_logic := '0';          -- 1: Forth ROM at $A000-$BFFF
   signal xbank : std_logic := '0';          -- 1: extension ROM at $A000-$BFFF
   signal osi   : std_logic := '0';          -- 1: OSI mode
@@ -128,6 +129,18 @@ architecture rtl of sbc65_c25_top is
   -- screen read-back port $C0D0-$C0D7 (the ROM's full-screen editor)
   signal sp_col    : unsigned(6 downto 0) := (others => '0');
   signal sp_row    : unsigned(4 downto 0) := (others => '0');
+
+  -- graphics $C0E0-$C0EF (gfx_plot.vhd)
+  signal gmode     : std_logic_vector(1 downto 0);
+  signal gpal      : std_logic_vector(15 downto 0);
+  signal g_wr      : std_logic;
+  signal g_q       : std_logic_vector(7 downto 0);
+  signal gw_addr   : std_logic_vector(13 downto 0);
+  signal gw_we     : std_logic;
+  signal gw_din    : std_logic_vector(7 downto 0);
+  signal gw_q      : std_logic_vector(7 downto 0);
+  signal gv_addr   : std_logic_vector(13 downto 0);
+  signal gv_q      : std_logic_vector(7 downto 0);
 
   -- SDRAM interface
   signal sr_a      : std_logic_vector(20 downto 0);
@@ -274,10 +287,10 @@ begin
   -- Instruction fetches there, and everything while a DOSX command is
   -- running (in_dx), still see the DOSX ROM.
   osi_d <= '1' when osi = '1' and cpu_sync = '0' and in_dx = '0' else '0';
-  sel <= S_VID  when osi_d = '1' and cpu_a(15 downto 11) = "11010" else
+  sel <= S_ROMX when cpu_a(15 downto 12) = x"D" and xbank = '1' else
+         S_VID  when osi_d = '1' and cpu_a(15 downto 11) = "11010" else
          S_KBD  when osi_d = '1' and cpu_a(15 downto 11) = "11011" else
          S_SRAM when cpu_a(15) = '0' or cpu_a(15 downto 13) = "100" else
-         S_ROMX when cpu_a(15 downto 13) = "101" and xbank = '1' else
          S_SRAM when cpu_a(15 downto 13) = "101" and fbank = '0' else
          S_ROMA when cpu_a(15 downto 13) = "101"  else
          S_ACIA when cpu_a(15 downto 4) = x"C08" else
@@ -286,6 +299,7 @@ begin
          S_I2C  when cpu_a(15 downto 4) = x"C0B" else
          S_RDSK when cpu_a(15 downto 4) = x"C0C" else
          S_SCRP when cpu_a(15 downto 4) = x"C0D" else
+         S_GFX  when cpu_a(15 downto 4) = x"C0E" else
          S_ROMC when cpu_a(15 downto 12) = "1100" and cpu_a(11 downto 8) /= "0000" else
          S_ROMD when cpu_a(15 downto 12) = "1101" else
          S_ROME when cpu_a(15 downto 13) = "111"  else
@@ -302,10 +316,11 @@ begin
     port map (clk => clk50, addr => cpu_a(12 downto 0), dout => romcd_q);
   u_rome : entity work.romblk_e
     port map (clk => clk50, addr => cpu_a(12 downto 0), dout => rome_q);
-  -- the extension ROM: $A000-$BFFF when bank latch bit 3 is set (the
-  -- 10CL025 only; it is $8000-$9FFF of ROM_FPGA48.bin)
+  -- the extension ROM: $D000-$DFFF (over the DOSX ROM) when bank latch
+  -- bit 3 is set (the 10CL025 only; it is $8000-$8FFF of ROM_FPGA48.bin).
+  -- Not over RAM, so its code can use BASIC and BASIC's variables.
   u_romx : entity work.romblk_x
-    port map (clk => clk50, addr => cpu_a(12 downto 0), dout => romx_q);
+    port map (clk => clk50, addr => cpu_a(11 downto 0), dout => romx_q);
 
   process (clk50)
   begin
@@ -533,6 +548,21 @@ begin
   -- character (the CPU's own screen writes in OSI mode leave it alone)
   attr_we <= t_we when v_acc = '0' else '0';
 
+  ---------------------------------------------------------------- graphics
+  g_wr <= '1' when bus_stb = '1' and sel = S_GFX and cpu_wr = '1' else '0';
+
+  u_plot : entity work.gfx_plot
+    port map (clk => clk50, rst => rst, wr => g_wr, a => cpu_a(3 downto 0),
+              din => cpu_do, ra => a_l(3 downto 0), dout => g_q,
+              m_addr => gw_addr, m_we => gw_we, m_din => gw_din, m_q => gw_q,
+              gmode => gmode, gpal => gpal);
+
+  u_gfx : entity work.tdpram
+    generic map (ABITS => 14, INIT => x"00")
+    port map (clk => clk50,
+              we_a => gw_we, addr_a => gw_addr, din_a => gw_din, dout_a => gw_q,
+              addr_b => gv_addr, dout_b => gv_q);
+
   u_attr : entity work.tdpram
     generic map (ABITS => 12)
     port map (clk => clk50,
@@ -554,6 +584,10 @@ begin
       cur_on   => cur_on,
       osi      => osi,
       colour   => colour,
+      gfx_addr => gv_addr,
+      gfx_q    => gv_q,
+      gmode    => gmode,
+      gpal     => gpal,
       hsync_n  => vga_hs_n,
       vsync_n  => vga_vs_n,
       red      => vga_r,
@@ -615,6 +649,7 @@ begin
         case sel_l is
           when S_SRAM => cpu_di <= sr_q;
           when S_BANK => cpu_di <= "1111" & xbank & kbinv & osi & fbank;
+          when S_GFX  => cpu_di <= g_q;
           when S_SCRP =>
             case a_l(3 downto 0) is
               when x"0"   => cpu_di <= '0' & std_logic_vector(t_col);   -- cursor column
