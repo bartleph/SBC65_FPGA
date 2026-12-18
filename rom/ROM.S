@@ -5269,12 +5269,33 @@ L_E3FB:
         rts                               ; $E3FB  60
 STEPIN:
         jmp SD_STEP                       ; $E3FC  (SD) was LDA PIAB
+.if FPGA48
+        .res 4, $FF                       ; (FLOPPY CODE, NOT USED)
+.else
         ora #$04                          ; $E3FF  09 04
         bne L_E408                        ; $E401  D0 05
+.endif
 
 ; STEPOUT / STEPIN - one step (delay now set by DT, via $D009)
 STEPOUT:
         jmp SD_STEP                       ; $E403  (SD) was LDA #$FB
+.if FPGA48
+; ESCWT - AFTER AN ESC: WAIT UP TO ABOUT 50 MS (AT 1 MHZ) FOR ANOTHER
+; KEY. C=1: ONE IS WAITING (AN ARROW KEY'S "[" FROM THE PS/2 KEYBOARD
+; OR A TERMINAL). C=0 AND A=ESC: IT WAS JUST THE ESC KEY.
+; (IN THE OLD FLOPPY STEP CODE, NOT USED WITH THE SD CARD)
+ESCWT:  ldy #16
+@w:     lda ACIAS
+        lsr a
+        bcs @r
+        dex
+        bne @w
+        dey
+        bne @w
+        lda #$1B
+@r:     rts
+        .res $E41F - *, $FF
+.else
         .byte $EA,$EA                     ; $E406  (SD) was AND PIAB
 L_E408:
         sta PIAB                          ; $E408  8D 02 C0
@@ -5286,6 +5307,7 @@ L_E408:
         jsr L_E492                        ; $E418  20 92 E4
         jmp $D009                         ; $E41B  4C 09 D0
         .byte $EA                         ; $E41E
+.endif
 BIN2TRK:
         lda TRKBIN                        ; $E41F  AD 62 26
         sec                               ; $E422  38
@@ -5313,38 +5335,37 @@ SEEK:
 ; EDLIST - THE EDITOR LISTS THE LINE WITH BASIC'S LIST CODE, WHOSE END
 ; PUTS BACK THE INPUT/OUTPUT MASKS SAVED BY THE LIST COMMAND ($21D5,
 ; $21DA). THE EDITOR DOESN'T GO THROUGH THE LIST COMMAND, SO UNTIL A LIST
-; HAD BEEN DONE THEY WERE 0 AND THE COMPUTER HUNG. SAVE THEM HERE. ALSO
-; SET UP THE EDITOR'S MOVE-LEFT/RIGHT KEYS AS IF THEY HAD BEEN USED, SO
-; THE ARROWS WORK STRAIGHT AWAY.
+; HAD BEEN DONE THEY WERE 0 AND THE COMPUTER HUNG. SAVE THEM HERE.
 EDLIST: lda INMASK
         sta $21D5
         lda OUTMASK
         sta $21DA
-        lda $375A                         ; MOVE-RIGHT KEY NOT LEARNT YET:
-        bne @r                            ;  CTRL-P
-        lda $3758
-        sta $375A
-@r:     lda $375B                         ; MOVE-LEFT: CTRL-H
-        sta $375C
         jmp $06D8                         ; LIST THE LINE
 
-; EDKEY - THE NEXT KEY FOR THE EDITOR. AN ARROW (ESC [ x OR ESC O x)
-; BECOMES ONE OF THE EDITOR'S OWN KEYS FROM ITS TABLE AT $3758: LEFT =
-; MOVE LEFT (CTRL-H), RIGHT = MOVE RIGHT (CTRL-P), UP = START OF THE LINE
-; (CTRL-F), DOWN = END OF THE LINE (CTRL-R). Y IS KEPT.
-EDKEY:  jsr $0587                         ; BASIC'S GET-A-KEY
+; EDKEY - THE NEXT KEY FOR THE EDITOR. IT READS THE KEYBOARD ITSELF (NOT
+; THROUGH GETCHR, WHICH NOW THROWS ARROW KEYS AWAY). AN ARROW (ESC [ x OR
+; ESC O x) BECOMES ONE OF THE EDITOR'S OWN KEYS FROM ITS TABLE AT $3758:
+; LEFT = MOVE LEFT (CTRL-H), RIGHT = MOVE RIGHT (CTRL-P), UP = START OF
+; THE LINE (CTRL-F), DOWN = END OF THE LINE (CTRL-R). Y IS KEPT.
+EDKEY:  phy
+        jsr INCHR
         cmp #$1B
         bne @x
-        phy
-        jsr INCHR                         ; "[" OR "O" - RAW, NOT THROUGH THE DOS'S
-        jsr INCHR                         ;  SPECIAL KEYS ("[" STARTS AN INDIRECT
-        ply                               ;  FILE THERE). THEN A B C OR D
+        jsr ESCWT                         ; MORE COMING?
+        bcc @x                            ; NO: A LONE ESC (THE EDITOR IGNORES IT)
+        lda $3758                         ; THE EDITOR'S MOVE-RIGHT (CTRL-P) AND
+        sta $375A                         ;  MOVE-LEFT (CTRL-H) KEYS, AS IF THEY
+        lda $375B                         ;  HAD BEEN USED (ALSO AT THE Ok
+        sta $375C                         ;  PROMPT, WHICH IS THIS EDITOR TOO)
+        jsr INCHR                         ; "[" OR "O"
+        jsr INCHR                         ; A B C D
         and #3                            ; D=0 A=1 B=2 C=3
         tax
         lda EDKT,x
         tax
         lda $3700,x
-@x:     rts
+@x:     ply
+        rts
 EDKT:   .byte <$375B, <$3760, <$3762, <$375A ; LEFT UP DOWN RIGHT
         .res $E479 - *, $FF
 .else
@@ -5429,6 +5450,23 @@ IDXRST:
 ; RDTRK - read a whole track raw into (MEMLO) (used by EX)
 RDTRK:
         jmp SD_RDTRK                      ; $E4B2  (SD) was JSR HLDIDX
+.if FPGA48
+; SPECK2 - GETCHR'S SPECIAL KEYS. AN ARROW KEY (ESC [ x) IS THROWN AWAY,
+; SO AT THE A* AND BASIC PROMPTS IT DOES NOTHING (BEFORE, ITS "[" STARTED
+; AN INDIRECT FILE AND ITS LETTER WENT INTO THE LINE). A LONE ESC STILL
+; COMES THROUGH. EVERYTHING ELSE GOES TO SPECKEY. Z=1: READ ANOTHER KEY.
+; (IN THE OLD FLOPPY READ-TRACK CODE, NOT USED WITH THE SD CARD)
+SPECK2: cmp #$1B
+        beq @e
+        jmp SPECKEY
+@e:     jsr ESCWT
+        bcc @r                            ; A LONE ESC: A=ESC, Z=0
+        jsr INCHR                         ; "[" OR "O"
+        jsr INCHR                         ; THE LETTER
+        lda #0                            ; Z=1: NOTHING, GET ANOTHER KEY
+@r:     rts
+        .res $E4CD - *, $FF
+.else
 L_E4B5:
         lda PIAA                          ; $E4B5  AD 00 C0
         bpl HUNLD                         ; $E4B8  10 20
@@ -5441,6 +5479,7 @@ L_E4B5:
         bne L_E4B5                        ; $E4C6  D0 ED
         inc MEMHI                         ; $E4C8  E6 FF
         jmp L_E4B5                        ; $E4CA  4C B5 E4
+.endif
 
 ; HLOAD - load the head (delay now set by DT, via $D006)
 HLOAD:
@@ -6238,7 +6277,11 @@ GETCHR:
         jsr SAVREG                        ; $EA37  20 EE E0
 L_EA3A:
         jsr INCHR                         ; $EA3A  20 BD E0
+.if FPGA48
+        jsr SPECK2                        ; $EA3D  FPGA: ARROW KEYS ARE IGNORED HERE
+.else
         jsr SPECKEY                       ; $EA3D  20 D5 E2
+.endif
         beq L_EA3A                        ; $EA40  F0 F8
         jmp RESREG                        ; $EA42  4C E2 E0
 
