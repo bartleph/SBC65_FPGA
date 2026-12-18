@@ -4,7 +4,9 @@
  *
  * Usage:  bin2vhd <rom.bin> <rom_image_pkg.vhd> [hex load address]
  *
- *   The FPGA holds three 8K ROM regions:
+ *   The FPGA holds four 8K ROM regions:
+ *       ROM_X   the extension ROM (10CL025): $8000-$9FFF of the file,
+ *               run at $A000-$BFFF when bank latch bit 3 is set
  *       ROM_A   $A000-$BFFF
  *       ROM_CD  $C000-$DFFF  ($C000-$C0FF is I/O and not used)
  *       ROM_E   $E000-$FFFF
@@ -67,6 +69,7 @@ int main(int argc, char *argv[])
     fprintf(out, "library ieee;\nuse ieee.std_logic_1164.all;\n\n");
     fprintf(out, "package rom_image_pkg is\n");
     fprintf(out, "  type rom8k_t is array (0 to 8191) of std_logic_vector(7 downto 0);\n");
+    emit(out, "ROM_X", 0x8000, 8192);
     emit(out, "ROM_A", 0xA000, 8192);
     emit(out, "ROM_CD", 0xC000, 8192);
     emit(out, "ROM_E", 0xE000, 8192);

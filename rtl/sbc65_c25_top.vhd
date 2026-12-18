@@ -20,7 +20,7 @@
 --              daughter board's LEDs, keys and 7-segment display are not
 --              used (their pins are left as inputs, so they stay dark).
 --
--- M9K use: 24 ROM (3 x 8K) + 4 screen + 4 colour + 2 character set = 34 of 66.
+-- M9K use: 32 ROM (4 x 8K) + 4 screen + 4 colour + 2 character set = 42 of 66.
 --
 -- CPU core: cpu65c02_true_cycle by Jens Gutschmidt (OpenCores, GPL v3),
 -- compiled into VHDL library "r65c02_tc".
@@ -112,9 +112,10 @@ architecture rtl of sbc65_c25_top is
   signal a_l       : std_logic_vector(15 downto 0) := (others => '0');
 
   -- selects
-  type sel_t is (S_SRAM, S_ACIA, S_BANK, S_VIA, S_ROMA, S_ROMC, S_ROMD, S_ROME,
-                 S_VID, S_KBD, S_I2C, S_RDSK, S_NONE);
+  type sel_t is (S_SRAM, S_ACIA, S_BANK, S_VIA, S_ROMA, S_ROMX, S_ROMC, S_ROMD, S_ROME,
+                 S_VID, S_KBD, S_I2C, S_RDSK, S_SCRP, S_NONE);
   signal fbank : std_logic := '0';          -- 1: Forth ROM at $A000-$BFFF
+  signal xbank : std_logic := '0';          -- 1: extension ROM at $A000-$BFFF
   signal osi   : std_logic := '0';          -- 1: OSI mode
   signal kbinv : std_logic := '0';          -- OSI keyboard polarity
   signal in_dx : std_logic := '0';          -- a DOSX command is running
@@ -122,7 +123,11 @@ architecture rtl of sbc65_c25_top is
   signal sel, sel_l : sel_t;
 
   -- memories
-  signal roma_q, romcd_q, rome_q : std_logic_vector(7 downto 0);
+  signal roma_q, romcd_q, rome_q, romx_q : std_logic_vector(7 downto 0);
+
+  -- screen read-back port $C0D0-$C0D7 (the ROM's full-screen editor)
+  signal sp_col    : unsigned(6 downto 0) := (others => '0');
+  signal sp_row    : unsigned(4 downto 0) := (others => '0');
 
   -- SDRAM interface
   signal sr_a      : std_logic_vector(20 downto 0);
@@ -272,6 +277,7 @@ begin
   sel <= S_VID  when osi_d = '1' and cpu_a(15 downto 11) = "11010" else
          S_KBD  when osi_d = '1' and cpu_a(15 downto 11) = "11011" else
          S_SRAM when cpu_a(15) = '0' or cpu_a(15 downto 13) = "100" else
+         S_ROMX when cpu_a(15 downto 13) = "101" and xbank = '1' else
          S_SRAM when cpu_a(15 downto 13) = "101" and fbank = '0' else
          S_ROMA when cpu_a(15 downto 13) = "101"  else
          S_ACIA when cpu_a(15 downto 4) = x"C08" else
@@ -279,6 +285,7 @@ begin
          S_BANK when cpu_a(15 downto 4) = x"C0A" else
          S_I2C  when cpu_a(15 downto 4) = x"C0B" else
          S_RDSK when cpu_a(15 downto 4) = x"C0C" else
+         S_SCRP when cpu_a(15 downto 4) = x"C0D" else
          S_ROMC when cpu_a(15 downto 12) = "1100" and cpu_a(11 downto 8) /= "0000" else
          S_ROMD when cpu_a(15 downto 12) = "1101" else
          S_ROME when cpu_a(15 downto 13) = "111"  else
@@ -295,6 +302,10 @@ begin
     port map (clk => clk50, addr => cpu_a(12 downto 0), dout => romcd_q);
   u_rome : entity work.romblk_e
     port map (clk => clk50, addr => cpu_a(12 downto 0), dout => rome_q);
+  -- the extension ROM: $A000-$BFFF when bank latch bit 3 is set (the
+  -- 10CL025 only; it is $8000-$9FFF of ROM_FPGA48.bin)
+  u_romx : entity work.romblk_x
+    port map (clk => clk50, addr => cpu_a(12 downto 0), dout => romx_q);
 
   process (clk50)
   begin
@@ -387,6 +398,18 @@ begin
         fbank <= cpu_do(0);
         osi   <= cpu_do(1);
         kbinv <= cpu_do(2);
+        xbank <= cpu_do(3);
+      end if;
+      -- screen port: $C0D2 = column, $C0D3 = row (as seen on the screen) of
+      -- the next $C0D4 read, which then moves the column on by one
+      if bus_stb = '1' and sel = S_SCRP then
+        if cpu_wr = '1' and cpu_a(3 downto 0) = x"2" then
+          sp_col <= unsigned(cpu_do(6 downto 0));
+        elsif cpu_wr = '1' and cpu_a(3 downto 0) = x"3" then
+          sp_row <= unsigned(cpu_do(4 downto 0));
+        elsif cpu_wr = '0' and cpu_a(3 downto 0) = x"4" then
+          sp_col <= sp_col + 1;
+        end if;
       end if;
       -- DOS command in progress? Code run from $D000-$DFFF (DOSX) sets this,
       -- code run from RAM ($0000-$BFFF: BASIC, user programs) clears it.
@@ -410,6 +433,9 @@ begin
         fbank    <= '0';
         osi      <= '0';
         kbinv    <= '0';
+        xbank    <= '0';
+        sp_col   <= (others => '0');
+        sp_row   <= (others => '0');
         via_orb  <= (others => '0');
         via_ddrb <= (others => '0');
         i2c_w    <= "11";
@@ -471,13 +497,19 @@ begin
   ---------------------------------------------------------------- screen RAM
   -- OSI address $D000 + row*64 + col is screen row "row" as you see it; the
   -- terminal scrolls by moving top_row, so the RAM row is row + top_row.
-  t_hold <= '1' when bus_stb = '1' and sel = S_VID else '0';
+  -- The screen port's $C0D4 read uses port A the same way.
+  t_hold <= '1' when bus_stb = '1' and (sel = S_VID or
+                     (sel = S_SCRP and cpu_wr = '0' and cpu_a(3 downto 0) = x"4"))
+            else '0';
 
   process (clk50)
   begin
     if rising_edge(clk50) then
       v_acc <= t_hold;
-      if t_hold = '1' then
+      if t_hold = '1' and sel = S_SCRP then
+        v_we   <= '0';
+        v_addr <= std_logic_vector(sp_row + t_top) & std_logic_vector(sp_col);
+      elsif t_hold = '1' then
         v_we   <= cpu_wr;
         v_addr <= std_logic_vector(unsigned(cpu_a(10 downto 6)) + t_top) &
                   '0' & cpu_a(5 downto 0);
@@ -582,7 +614,17 @@ begin
       elsif bus_stb_d = '1' then
         case sel_l is
           when S_SRAM => cpu_di <= sr_q;
-          when S_BANK => cpu_di <= "11111" & kbinv & osi & fbank;
+          when S_BANK => cpu_di <= "1111" & xbank & kbinv & osi & fbank;
+          when S_SCRP =>
+            case a_l(3 downto 0) is
+              when x"0"   => cpu_di <= '0' & std_logic_vector(t_col);   -- cursor column
+              when x"1"   => cpu_di <= "000" & std_logic_vector(t_row); -- cursor row
+              when x"2"   => cpu_di <= '0' & std_logic_vector(sp_col);
+              when x"3"   => cpu_di <= "000" & std_logic_vector(sp_row);
+              when x"4"   => null;                -- the screen, one clock later
+              when x"7"   => cpu_di <= x"A5";     -- "the port is here"
+              when others => cpu_di <= x"FF";
+            end case;
           when S_I2C  => cpu_di <= "111111" & sda_s(1) & scl_s(1);
           when S_RDSK =>
             case a_l(1 downto 0) is
@@ -605,6 +647,7 @@ begin
               when others => cpu_di <= x"FF";
             end case;
           when S_ROMA => cpu_di <= roma_q;
+          when S_ROMX => cpu_di <= romx_q;
           when S_ROMC => cpu_di <= romcd_q;
           when S_ROMD => cpu_di <= romcd_q;
           when S_ROME => cpu_di <= rome_q;
@@ -614,7 +657,8 @@ begin
       end if;
       -- screen RAM (OSI mode): port A was used the clock after the strobe,
       -- so its data is ready one clock later than the rest
-      if bus_stb_d2 = '1' and sel_l = S_VID then
+      if bus_stb_d2 = '1' and (sel_l = S_VID or
+                               (sel_l = S_SCRP and a_l(3 downto 0) = x"4")) then
         cpu_di <= scr_qa;
       end if;
     end if;

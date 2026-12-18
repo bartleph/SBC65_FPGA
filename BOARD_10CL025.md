@@ -13,6 +13,9 @@ What is different from the 10CL006 build:
 | SD card | SD module | the daughter board's MicroSD slot |
 | Reset | F10 | F10, or KEY0 on the core board |
 | LED | none | core board D1 lights while the SD card is selected |
+| Extension ROM | none | 8K more ROM at `$A000` while bank latch bit 3 is set (`$8000-$9FFF` of `ROM_FPGA48.bin`, `rom/XROM.S`) |
+| Screen port | none | `$C0D0-$C0D7`: the CPU can read the screen and the cursor position |
+| BASIC editing | arrows edit the line being typed | also full-screen: Up/Down move the cursor around the screen, Return re-enters the line it is on |
 | CPU speed | `CPU_DIV` ≥ 10 (up to 5 MHz) | `CPU_DIV` ≥ 24 (up to ~2 MHz); 50 = 1 MHz as usual |
 
 The text screen on VGA is 80 × 32 in 8 × 15 cells (the font's lines are shown twice), filling the 640 × 480 picture. OSI mode is 64 × 32, centred.

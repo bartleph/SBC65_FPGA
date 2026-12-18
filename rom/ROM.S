@@ -128,8 +128,15 @@ WPH = $23
 ; ======================================================================
 ; $8000-$9FFF  I/O AREA (ACIA $8000, VIA $9000) - NOT IN THE EEPROM
 ; ======================================================================
+.if FPGA48
+; THE 10CL025 BUILD'S EXTENSION ROM IS HERE IN THE FILE; IT RUNS AT $A000
+        .org $A000
+        .include "XROM.S"
+        .res $C000 - *, $FF
+.else
         .org $8000
         .res $2000, $FF
+.endif
 
         .org $A000
 
@@ -5250,6 +5257,21 @@ L_E3CB:
 ; HO / HOME - step the head out to track 0
 HOME:
         jmp SD_HOME                       ; $E3DC  (SD) was JSR STEPOUT
+.if FPGA48
+; SCRCHK - EDKEY'S UP/DOWN ARROW ("A"/"B" IN A): IF THE BOARD HAS THE
+; SCREEN PORT (10CL025), SWITCH IN THE EXTENSION ROM AND GO TO ITS
+; FULL-SCREEN EDITOR (IT COMES BACK THROUGH XRET STRAIGHT TO THE EDITOR).
+; OTHERWISE RETURN AND UP/DOWN ARE START/END OF THE LINE, AS BEFORE.
+; (IN THE OLD FLOPPY HOME CODE, NOT USED WITH THE SD CARD)
+SCRCHK: cmp #'C'
+        bcs @r                            ; LEFT OR RIGHT
+        ldx $C0D7
+        cpx #$A5
+        bne @r                            ; NO SCREEN PORT
+        jmp XSCR1
+@r:     rts
+        .res $E3F1 - *, $FF
+.else
         jsr DELAY                         ; $E3DF  20 F1 E3
         sty CURTRK                        ; $E3E2  8C 5D 26
 L_E3E5:
@@ -5258,6 +5280,7 @@ L_E3E5:
         beq DELAY                         ; $E3EA  F0 05
         jsr STEP1                         ; $E3EC  20 B5 E9
         bne L_E3E5                        ; $E3EF  D0 F4
+.endif
 DELAY:
         ldx #$0C                          ; $E3F1  A2 0C
 L_E3F3:
@@ -5294,6 +5317,10 @@ ESCWT:  ldy #16
         bne @w
         lda #$1B
 @r:     rts
+XSCR1:  ldx BANKREG                       ; SCRCHK: SWITCH THE EXTENSION ROM IN
+        pha
+        txa
+        jmp XSCR2
         .res $E41F - *, $FF
 .else
         .byte $EA,$EA                     ; $E406  (SD) was AND PIAB
@@ -5359,6 +5386,7 @@ EDKEY:  phy
         sta $375C                         ;  PROMPT, WHICH IS THIS EDITOR TOO)
         jsr INCHR                         ; "[" OR "O"
         jsr INCHR                         ; A B C D
+        jsr SCRCHK                        ; UP/DOWN: THE FULL-SCREEN EDITOR?
         and #3                            ; D=0 A=1 B=2 C=3
         tax
         lda EDKT,x
@@ -5484,18 +5512,31 @@ L_E4B5:
 ; HLOAD - load the head (delay now set by DT, via $D006)
 HLOAD:
         jmp SD_HEAD                       ; $E4CD  (SD) was LDA #$7F
+.if FPGA48
+XSCR2:  ora #$08                          ; BANK LATCH BIT 3: THE EXTENSION ROM
+        sta BANKREG
+        pla
+        jmp XENTRY
+        .res $E4DA - *, $FF
+.else
         .byte $EA,$EA                     ; $E4D0  (SD) was AND PIAB
 L_E4D2:
         sta PIAB                          ; $E4D2  8D 02 C0
         jmp $D006                         ; $E4D5  4C 06 D0
         .byte $EA,$EA                     ; $E4D8
+.endif
 
 ; HUNLD - unload the head
 HUNLD:
         jmp SD_HEAD                       ; $E4DA  (SD) was LDA #$80 / ORA PIAB
 L_E4DC = HUNLD + 2                        ; (old label, now unused code)
+.if FPGA48
+XRET:   stx BANKREG                       ; THE EXTENSION ROM GOES OUT HERE
+        rts
+.else
         .byte $EA,$EA                     ; $E4DD
         bne L_E4D2                        ; $E4DF  D0 F1
+.endif
 
 ; INITALL - format tracks 00-39
 INITALL:

@@ -112,6 +112,7 @@ function SBCMachine(rom32k, font) {
   const ram = new Uint8Array(0x10000);       // $0000-$BFFF used
   const rom = new Uint8Array(0x10000);
   for (let a = 0xA000; a < 0x10000; a++) rom[a] = rom32k[a - 0x8000];
+  const xrom = rom32k.subarray(0, 0x2000);   // the extension ROM ($8000-$9FFF of the file)
   m.ram = ram;
   m.rdisk = new Uint8Array(0x10000);         // the RAM disk (upper 64K of the SRAM)
   let rdPtr = 0;
@@ -120,7 +121,8 @@ function SBCMachine(rom32k, font) {
   m.rx = [];                                 // keys for the ACIA
   m.starve = 0;
   m.onOutput = () => {};                     // every byte the ACIA sends
-  let fbank = 0, osi = 0, kbinv = 0, inDx = 0;
+  let fbank = 0, osi = 0, kbinv = 0, inDx = 0, xbank = 0;
+  let spCol = 0, spRow = 0;                  // the screen port ($C0D0-$C0D7, 10CL025)
   let orb = 0, ddrb = 0;
   let okLatch = 0xFF;
   m.osiKeys = new Uint8Array(8);             // OSI matrix: row bits down
@@ -142,6 +144,7 @@ function SBCMachine(rom32k, font) {
 
   function read(a) {
     if (a < 0xC000) {
+      if (a >= 0xA000 && xbank) return xrom[a - 0xA000];
       if (a >= 0xA000 && fbank) return rom[a];
       return ram[a];
     }
@@ -159,7 +162,17 @@ function SBCMachine(rom32k, font) {
           if ((a & 15) === 0) return ((orb & ddrb) | (~ddrb & 0x7F) | (m.sd.dout() << 7)) & 0xFF;
           if ((a & 15) === 2) return ddrb;
           return 0;
-        case 0xC0A0: return 0xF8 | (kbinv << 2) | (osi << 1) | fbank;
+        case 0xC0A0: return 0xF0 | (xbank << 3) | (kbinv << 2) | (osi << 1) | fbank;
+        case 0xC0D0:
+          switch (a & 15) {
+            case 0: return m.term.col;
+            case 1: return m.term.row;
+            case 2: return spCol;
+            case 3: return spRow;
+            case 4: { const v = m.term.chr[(((spRow + m.term.top) & 31) << 7) | spCol]; spCol = (spCol + 1) & 127; return v; }
+            case 7: return 0xA5;
+          }
+          return 0xFF;
         case 0xC0B0: return 0xFF;
         case 0xC0C0:
           if ((a & 3) === 0) return rdPtr & 0xFF;
@@ -173,7 +186,7 @@ function SBCMachine(rom32k, font) {
   }
   function write(a, v) {
     if (a < 0xC000) {
-      if (a >= 0xA000 && fbank) return;
+      if (a >= 0xA000 && (fbank || xbank)) return;
       ram[a] = v; return;
     }
     if (a >= 0xD000 && a < 0xE000 && osi && !inDx) {
@@ -193,8 +206,12 @@ function SBCMachine(rom32k, font) {
         { const p = (orb & ddrb) | (~ddrb & 0x7F); m.sd.pins(p & 1, (p >> 1) & 1, (p >> 2) & 1); }
         return;
       case 0xC0A0:
-        fbank = v & 1; kbinv = (v >> 2) & 1;
+        fbank = v & 1; kbinv = (v >> 2) & 1; xbank = (v >> 3) & 1;
         if (((v >> 1) & 1) !== osi) { osi = (v >> 1) & 1; m.term.setOSI(osi); }
+        return;
+      case 0xC0D0:
+        if ((a & 15) === 2) spCol = v & 127;
+        else if ((a & 15) === 3) spRow = v & 31;
         return;
       case 0xC0C0:
         if ((a & 3) === 0) rdPtr = (rdPtr & 0xFF00) | v;
@@ -244,7 +261,7 @@ function SBCMachine(rom32k, font) {
   m.waitingForKey = () => m.starve > 50;
   m.reset = cold => {
     if (cold) { ram.fill(0); m.rdisk.fill(0); m.sd.powerOn(); }
-    fbank = 0; osi = 0; kbinv = 0; inDx = 0; orb = 0; ddrb = 0; okLatch = 0xFF;
+    fbank = 0; osi = 0; kbinv = 0; inDx = 0; xbank = 0; spCol = 0; spRow = 0; orb = 0; ddrb = 0; okLatch = 0xFF;
     m.term.reset();
     m.rx.length = 0;
     cpu.reset();
