@@ -17,6 +17,7 @@ What is different from the 10CL006 build:
 | Graphics | none | 320 × 200 in 4 colours under the text (`$C0E0-$C0EF`, `rtl/gfx_plot.vhd`), BASIC's `!PLOT`, `!LINE`, `!CIRCLE` and so on |
 | Screen port | none | `$C0D0-$C0D7`: the CPU can read the screen and the cursor position |
 | BASIC editing | arrows edit the line being typed | also full-screen: Up/Down move the cursor around the screen, Return re-enters the line it is on |
+| Ethernet | none | the daughter board's socket at 10/100 Mbit/s, `$C0F0-$C0FF` (`rtl/eth_mii.vhd`); `net65/NET65` answers and sends ping |
 | CPU speed | `CPU_DIV` ≥ 10 (up to 5 MHz) | `CPU_DIV` ≥ 24 (up to ~2 MHz); 50 = 1 MHz as usual |
 
 The text screen on VGA is 80 × 32 in 8 × 15 cells (the font's lines are shown twice), filling the 640 × 480 picture. OSI mode is 64 × 32, centred.
@@ -36,7 +37,7 @@ The screen understands the standard ANSI colour codes, `ESC [` *n* `m`, with any
 | 40-47 | background colour (the same order) |
 | 49 | black background |
 
-Clearing (`ESC [ J`, `ESC [ K`, form feed, scrolling) fills with the current background colour. Each screen cell has a byte of colour beside its character (4 more M9K blocks; with the extension ROM and the graphics, 54 of 66 are in use). OSI mode ignores the colours. The 10CL006 build ignores the colour codes (its terminal is built with `COLOUR => false`, and it has no room for the colour memory).
+Clearing (`ESC [ J`, `ESC [ K`, form feed, scrolling) fills with the current background colour. Each screen cell has a byte of colour beside its character (4 more M9K blocks; with the extension ROM, the graphics and Ethernet, 60 of 66 are in use). OSI mode ignores the colours. The 10CL006 build ignores the colour codes (its terminal is built with `COLOUR => false`, and it has no room for the colour memory).
 
 ## Building
 
@@ -49,7 +50,15 @@ Clearing (`ESC [ J`, `ESC [ K`, form feed, scrolling) fills with the current bac
 
 The daughter board's **J2** socket takes the core board's **U7** header and **J3** takes **U8**, pin for pin. U7's pins 47-60 are not connected on the core board; on the daughter board they only go to the camera socket.
 
-Plug in: a VGA monitor, a USB cable to the PC (Tera Term at 19200 baud on the new COM port), and a MicroSD card made by hfe2sd as before.
+Plug in: a VGA monitor, a USB cable to the PC (Tera Term at 19200 baud on the new COM port), and a MicroSD card made by hfe2sd as before. For the network, an Ethernet cable to your router or switch.
+
+## Ethernet
+
+The daughter board's RTL8211EG chip drives the Ethernet socket. The FPGA talks to it over MII, 4 bits at a time, so the link runs at 100 Mbit/s (or 10). When the FPGA starts, `eth_mii.vhd`:
+- holds the chip in reset for 20 ms, so it reads its settings from the board's resistors;
+- then tells it over MDIO not to offer 1000 Mbit/s.
+
+The CPU reads and writes whole frames at `$C0F0-$C0FF`. The hardware adds and checks the checksums and keeps only this machine's frames. The registers are described in `net65/README.md`, with the NET65 program that uses them.
 
 **PMOD J11** (the keyboard and the clock):
 
@@ -89,7 +98,19 @@ All set in `sbc65_c25.qsf`. Core board pins are from QMTECH's own 10CL025 test p
 | i2c_scl, i2c_sda | B1, C3 | U7-11, U7-13 | PMOD J11-3, J11-4 |
 | SDRAM | see `sbc65_c25.qsf` | | on the core board |
 
-The daughter board's other parts are not used and their pins are left as inputs: keys SW1-SW5 (R11, B10, A10, B9, A9), LEDs D1-D5 (B8, A8, E11, E10, E9; B8 and A8 are input-only clock pins), the 3-digit display, Ethernet, the camera socket and PMOD J10 (F8 A4 D6 B5 / A2 E6 C6 E7).
+| eth_rx_clk | D12 | U8-37 | RTL8211EG RXCLK |
+| eth_rx_dv, eth_rx_er | G15, K15 | U8-42, U8-32 | RXDV, RXER |
+| eth_rxd[0..3] | G16 J15 J16 F14 | U8-41 40 39 38 | RXD0-3 (RXD4-7 are strap pins, left alone) |
+| eth_tx_clk | P14 | U8-22 | TXCLK |
+| eth_tx_en, eth_tx_er | N16, R14 | U8-28, U8-17 | TXEN, TXER |
+| eth_txd[0..3] | L15 N15 R16 P15 | U8-27 25 24 23 | TXD0-3 |
+| eth_gtx_clk | L16 | U8-29 | GTXCLK (held low: not used in MII) |
+| eth_mdc, eth_mdio | T13, R13 | U8-16, U8-15 | MDC, MDIO |
+| eth_rst_n | P16 | U8-26 | PHYRSTB |
+
+The Ethernet pins were traced from the daughter board's header assignments in LiteX (`litex_boards/extensions/qmtech.py`) and the 10CL025 core board's U8 header table.
+
+The daughter board's other parts are not used and their pins are left as inputs: keys SW1-SW5 (R11, B10, A10, B9, A9), LEDs D1-D5 (B8, A8, E11, E10, E9; B8 and A8 are input-only clock pins), the 3-digit display, the camera socket and PMOD J10 (F8 A4 D6 B5 / A2 E6 C6 E7).
 
 ## The SDRAM
 
@@ -101,4 +122,6 @@ The daughter board's other parts are not used and their pins are left as inputs:
 
 - `tb_sdram`: the controller on its own against `sim/sdram_model.vhd` (which checks the SDRAM's timing rules, the start-up sequence and the refresh rate, and gives `X` if data is read at the wrong moment): 6000 random reads and writes at 1 MHz and at 2 MHz, compared with a copy of the memory.
 - `tb_colour`: the terminal and the VGA screen on their own, with text in all the colours; one frame saved as `colour.ppm`.
+- `tb_eth` (with `tb_eth.py`): the Ethernet port on its own, its wire looped back: a frame sent and received, checked against Python's zlib CRC-32; frames with a bad checksum or for another machine dropped; both slots full; the MDIO set-up writes.
+- `tb_c25_net` (`sim/run_c25_net.sh`, about 30 minutes): the whole computer loading NET65 from the card and answering ARP and two pings from a pretend PHY; `net_sys.py` checks the replies.
 - `tb_c25`: the whole computer with the real ROM, the SD card model and the SDRAM model: the DOS session of `run_ramdisk.sh` (RAM disk), a fill and dump of main RAM, the VGA sync timing, and one VGA frame saved as `vga.pgm`.

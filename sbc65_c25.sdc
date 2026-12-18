@@ -26,3 +26,17 @@ set_false_path -to   [get_ports {vga_hs_n vga_vs_n vga_r[*] vga_g[*] vga_b[*]}]
 # sdram_ctl.vhd). So the pins need no I/O timing of their own.
 set_false_path -to   [get_ports {dram_*}]
 set_false_path -from [get_ports {dram_dq[*]}]
+
+# Ethernet (MII): the PHY's 25 MHz receive and transmit clocks. They only
+# meet clk50 through two-register synchronisers (eth_mii.vhd).
+create_clock -name eth_rx_clk -period 40.000 [get_ports eth_rx_clk]
+create_clock -name eth_tx_clk -period 40.000 [get_ports eth_tx_clk]
+set_clock_groups -asynchronous -group {clk50 cpu_clk} -group {eth_rx_clk} -group {eth_tx_clk}
+# MII: receive data is valid 10 ns either side of RXCLK's rising edge; the
+# PHY takes transmit data 10 ns before TXCLK rises (we change it just after)
+set_input_delay  -clock eth_rx_clk -max 30.0 [get_ports {eth_rxd[*] eth_rx_dv eth_rx_er}]
+set_input_delay  -clock eth_rx_clk -min 10.0 [get_ports {eth_rxd[*] eth_rx_dv eth_rx_er}]
+set_output_delay -clock eth_tx_clk -max 10.0 [get_ports {eth_txd[*] eth_tx_en}]
+set_output_delay -clock eth_tx_clk -min 0.0  [get_ports {eth_txd[*] eth_tx_en}]
+set_false_path -to   [get_ports {eth_tx_er eth_gtx_clk eth_mdc eth_mdio eth_rst_n}]
+set_false_path -from [get_ports {eth_mdio}]

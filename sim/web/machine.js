@@ -3,7 +3,8 @@
 //   Forth ROM $A000-$BFFF when the bank latch bit 0 is set
 //   I/O       $C080 ACIA (6850), $C090 VIA port B (SD card, bit-banged SPI),
 //             $C0A0 bank latch (bit 0 Forth ROM, bit 1 OSI mode, bit 2 OSI
-//             keyboard polarity), $C0B0 I2C clock, $C0C0-$C0C2 RAM disk
+//             keyboard polarity), $C0B0 I2C clock, $C0C0-$C0C2 RAM disk,
+//             $C0F0 Ethernet (EthPort below)
 //   ROM       $C100-$FFFF (65C02D V4.2: SD driver, DOSX, DOS)
 //   OSI mode  $D000-$D7FF screen, $DF00 keyboard matrix, for code run from
 //             RAM (instruction fetches and DOSX commands still see the ROM)
@@ -107,6 +108,148 @@ const CARD = {
 };
 
 // ---------------------------------------------------------------- machine
+// ---------------------------------------------------------------- Ethernet
+// The 10CL025 build's Ethernet port at $C0F0-$C0FF (rtl/eth_mii.vhd), at the
+// register level: two received-frame slots, a send buffer, the MAC address
+// filter, and the RTL8211EG on MDIO (PHY address 1, link up at 100 Mbit/s).
+// What the SBC sends goes to eth.onSend(frame); eth.receive(frame) delivers
+// a frame (without its checksum) as if it came off the wire. eth.host()
+// adds a pretend PC at 192.168.0.1 that answers ARP and ping.
+function EthPort() {
+  const e = this;
+  e.mac = [0x02, 0x65, 0x02, 0x00, 0x00, 0x01];
+  e.promisc = 0;
+  e.rxq = [];                     // received frames waiting (2 slots)
+  e.lost = 0;
+  e.txbuf = new Uint8Array(2048);
+  e.txLen = 0;
+  e.onSend = () => {};
+  let ptr = 0, ptrTx = 0, md = 0, rst = 0;
+  e.reset = () => { e.rxq.length = 0; e.lost = 0; ptr = 0; ptrTx = 0; md = 0; rst = 0; e.promisc = 0; };
+  e.receive = f => {
+    if (f.length < 60) { const g = new Uint8Array(60); g.set(f); f = g; }
+    const bc = f.slice(0, 6).every(x => x === 0xFF);
+    const me = e.mac.every((x, i) => f[i] === x);
+    if (!bc && !me && !e.promisc) return false;
+    if (e.rxq.length >= 2) { e.lost = 1; return false; }
+    e.rxq.push(Uint8Array.from(f.slice(0, 2048)));
+    return true;
+  };
+  // ---- the PHY on MDIO
+  const phyRegs = new Map([[0, 0x1140], [1, 0x796D], [2, 0x001C], [3, 0xC915], [9, 0x0200], [0x11, 0x6C00]]);
+  let mdc = 0, ones = 0, st = 'idle', sh = 0, nb = 0, rdData = 0, phyDrive = -1, op = 0, phyA = 0, regA = 0;
+  function mdEdge(bit) {          // a rising MDC edge; bit = what the MAC drives (1 if not driving)
+    switch (st) {
+      case 'idle':
+        if (bit) ones++;
+        else { if (ones >= 32) st = 'start'; ones = 0; }
+        break;
+      case 'start':
+        if (bit) { st = 'cmd'; sh = 0; nb = 0; } else st = 'idle';
+        break;
+      case 'cmd':
+        sh = (sh << 1) | bit; nb++;
+        if (nb === 12) {
+          op = sh >> 10; phyA = (sh >> 5) & 31; regA = sh & 31;
+          if (op === 2 && phyA === 1) { st = 'read'; nb = 0; rdData = phyRegs.get(regA) || 0; }
+          else if (op === 1) { st = 'write'; nb = 0; sh = 0; }
+          else st = 'idle';
+        }
+        break;
+      case 'read':                // after edge 1 the PHY drives 0, then bits 15..0
+        nb++;
+        if (nb === 1) phyDrive = 0;
+        else if (nb <= 17) phyDrive = (rdData >> (17 - nb)) & 1;
+        else { phyDrive = -1; st = 'idle'; ones = bit ? 1 : 0; }
+        break;
+      case 'write':
+        sh = (sh << 1) | bit; nb++;
+        if (nb === 18) {
+          if (phyA === 1 || phyA === 0) phyRegs.set(regA, sh & 0xFFFF);
+          st = 'idle'; ones = 0;
+        }
+        break;
+    }
+  }
+  e.read = r => {
+    switch (r) {
+      case 0: { const v = (e.rxq.length ? 1 : 0) | 4 | (e.lost << 3); e.lost = 0; return v; }
+      case 1: return ptr & 0xFF;
+      case 2: return (ptrTx << 7) | (ptr >> 8);
+      case 3: {
+        let v = 0;
+        if (!ptrTx && e.rxq.length) v = ptr < e.rxq[0].length ? e.rxq[0][ptr] : 0;
+        ptr = (ptr + 1) & 0x7FF; return v;
+      }
+      case 4: return e.rxq.length ? e.rxq[0].length & 0xFF : 0;
+      case 5: return e.rxq.length ? e.rxq[0].length >> 8 : 0;
+      case 6: return e.txLen & 0xFF;
+      case 7: return e.txLen >> 8;
+      case 8: {
+        const pin = (md & 4) ? ((md >> 1) & 1) : (phyDrive >= 0 ? phyDrive : 1);
+        return (pin << 4) | (rst << 3) | md;
+      }
+      case 15: return 0x45;
+      default: return e.mac[r - 9];
+    }
+  };
+  e.write = (r, v) => {
+    switch (r) {
+      case 0:
+        if (v & 1) e.rxq.shift();
+        if (v & 4) ptr = 0;
+        if (v & 2) {
+          const n = Math.max(e.txLen, 60);
+          const f = new Uint8Array(n); f.set(e.txbuf.subarray(0, Math.min(e.txLen, 2048)));
+          e.onSend(f);
+        }
+        break;
+      case 1: ptr = (ptr & 0x700) | v; break;
+      case 2: ptr = (ptr & 0xFF) | ((v & 7) << 8); ptrTx = v >> 7; break;
+      case 3: if (ptrTx) e.txbuf[ptr] = v; ptr = (ptr + 1) & 0x7FF; break;
+      case 6: e.txLen = (e.txLen & 0x700) | v; break;
+      case 7: e.txLen = (e.txLen & 0xFF) | ((v & 7) << 8); break;
+      case 8: {
+        const nm = v & 1;
+        md = v & 7; rst = (v >> 3) & 1;
+        if (nm && !mdc) mdEdge((md & 4) ? (md >> 1) & 1 : 1);
+        mdc = nm;
+        break;
+      }
+      case 15: e.promisc = v & 1; break;
+      default: e.mac[r - 9] = v;
+    }
+  };
+  // ---- a pretend PC at 192.168.0.1 (02:00:00:00:00:01): answers ARP and ping
+  e.host = (ip = [192, 168, 0, 1], hmac = [2, 0, 0, 0, 0, 1]) => {
+    e.onSend = f => {
+      const eq = (a, o, b) => b.every((x, i) => f[o + i] === x);
+      if (f[12] === 8 && f[13] === 6 && f[21] === 1 && eq(f, 38, ip)) {
+        const r = new Uint8Array(42);
+        r.set(f.subarray(6, 12), 0); r.set(hmac, 6); r.set([8, 6, 0, 1, 8, 0, 6, 4, 0, 2], 12);
+        r.set(hmac, 22); r.set(ip, 28); r.set(f.subarray(22, 32), 32);
+        setTimeout(() => e.receive(r), 1);
+      } else if (f[12] === 8 && f[13] === 0 && f[23] === 1 && f[34] === 8 && eq(f, 30, ip)) {
+        const len = 14 + ((f[16] << 8) | f[17]);
+        const r = Uint8Array.from(f.subarray(0, len));
+        r.set(f.subarray(6, 12), 0); r.set(hmac, 6);
+        r.set(f.subarray(30, 34), 26); r.set(f.subarray(26, 30), 30);
+        r[34] = 0; r[36] = 0; r[37] = 0;
+        const c = EthPort.cksum(r, 34, len - 34);
+        r[36] = c >> 8; r[37] = c & 255;
+        setTimeout(() => e.receive(r), 1);
+      }
+    };
+  };
+}
+// the internet checksum of b[o .. o+n-1], ready to store (high byte first)
+EthPort.cksum = (b, o, n) => {
+  let s = 0;
+  for (let i = 0; i < n; i += 2) s += (b[o + i] << 8) | (i + 1 < n ? b[o + i + 1] : 0);
+  while (s > 0xFFFF) s = (s & 0xFFFF) + (s >> 16);
+  return (~s) & 0xFFFF;
+};
+
 function SBCMachine(rom32k, font) {
   const m = this;
   const ram = new Uint8Array(0x10000);       // $0000-$BFFF used
@@ -130,6 +273,7 @@ function SBCMachine(rom32k, font) {
   m.rdisk = new Uint8Array(0x10000);         // the RAM disk (upper 64K of the SRAM)
   let rdPtr = 0;
   m.sd = new SDCard();
+  m.eth = new EthPort();
   m.term = new Terminal();
   m.rx = [];                                 // keys for the ACIA
   m.starve = 0;
@@ -195,6 +339,7 @@ function SBCMachine(rom32k, font) {
           }
           return 0xFF;
         case 0xC0B0: return 0xFF;
+        case 0xC0F0: return m.eth.read(a & 15);
         case 0xC0C0:
           if ((a & 3) === 0) return rdPtr & 0xFF;
           if ((a & 3) === 1) return rdPtr >> 8;
@@ -241,6 +386,7 @@ function SBCMachine(rom32k, font) {
           case 8: case 9: case 10: case 11: g.pal[(a & 15) - 8] = v & 15; m.term.dirty = true; break;
         }
         return;
+      case 0xC0F0: m.eth.write(a & 15, v); return;
       case 0xC0D0:
         if ((a & 15) === 2) spCol = v & 127;
         else if ((a & 15) === 3) spRow = v & 31;
@@ -296,6 +442,7 @@ function SBCMachine(rom32k, font) {
     fbank = 0; osi = 0; kbinv = 0; inDx = 0; xbank = 0; spCol = 0; spRow = 0;
     g.mode = 0; g.pal = gdef.slice(); orb = 0; ddrb = 0; okLatch = 0xFF;
     m.term.reset();
+    m.eth.reset();
     m.rx.length = 0;
     cpu.reset();
   };
@@ -303,4 +450,4 @@ function SBCMachine(rom32k, font) {
   m.reset(true);
 }
 
-if (typeof module !== 'undefined') module.exports = { SBCMachine, SDCard, CARD };
+if (typeof module !== 'undefined') module.exports = { SBCMachine, SDCard, EthPort, CARD };

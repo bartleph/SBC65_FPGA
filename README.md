@@ -233,6 +233,10 @@ A full-screen word processor in 65C02 assembler, for this FPGA version, in the s
 
 ![WP65](wp65/wp65_edit.png)
 
+## NET65 network (10CL025 board)
+
+The 10CL025 build has an Ethernet port: the daughter board's socket, at 10/100 Mbit/s. NET65 is its first program. It answers ARP and ping from any machine on your network, says who pinged it, and pings other machines itself. Load `net65/NET65.HEX` with `HL`, then type `GO 3B00`. See [net65/README.md](net65/README.md), which also describes the port's registers at `$C0F0`.
+
 ## XM65 file transfer
 
 Moves files between the computer and a PC over the serial console with XMODEM, using Tera Term on the PC. It sends and receives exact copies of any DOS file, for backups. It also sends WP65 documents, assembler source and BASIC programs as plain text, and turns text files from the PC back into any of the three. Load `xm65/XM65.HEX` with `HL`, then type `GO 3B00`. See [xm65/README.md](xm65/README.md).
@@ -302,6 +306,7 @@ All set in `sbc65.qsf`.
 | `adv65/` | ADV65 adventure creator: source, `ADV65.HEX`, the sample `CAVE.TXT`, guide, emulator test tools |
 | `bug65/` | BUG65 debugger: source, `BUG65.HEX`, guide, emulator test tools |
 | `xm65/` | XM65 XMODEM file transfer: source, `XM65.HEX`, guide, emulator test tools |
+| `net65/` | NET65 network program (10CL025): source, `NET65.HEX`, guide, tests |
 | `asm65/` | ASM65 editor and 65C02 macro assembler: source, `ASM65.HEX`, guide, emulator tests (checked against ca65) |
 | `btools/` | BTOOLS: `!NUM`, `!AUTO`, `!VARS`, `!XREF` and `!TRACE` for BASIC: source, `BTOOLS.HEX`, guide, emulator tests (with the real BASIC) |
 | `games/invaders/` | Space Invaders for OSI mode: source (ca65 and OSI Assembler), `INVADERS.HEX` |

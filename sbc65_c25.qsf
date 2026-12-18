@@ -1,7 +1,7 @@
 # ============================================================================
 # sbc65_c25.qsf - Quartus Prime Lite settings, revision "sbc65_c25":
 #             65C02 SBC on the QMTECH Cyclone 10 LP 10CL025YU256I7G core
-#             board with the QMTECH daughter board (CP2102, VGA, MicroSD)
+#             board with the QMTECH daughter board (CP2102, VGA, MicroSD, Ethernet)
 # The 10CL006 board's settings are in sbc65.qsf (revision "sbc65").
 # Pins: see BOARD_10CL025.md. Daughter board J2 = core U7, J3 = core U8.
 # ============================================================================
@@ -31,6 +31,7 @@ set_global_assignment -name VHDL_FILE rtl/acia6850.vhd
 set_global_assignment -name VHDL_FILE rtl/sdram_ctl.vhd
 set_global_assignment -name VHDL_FILE rtl/vdu_vga.vhd
 set_global_assignment -name VHDL_FILE rtl/gfx_plot.vhd
+set_global_assignment -name VHDL_FILE rtl/eth_mii.vhd
 set_global_assignment -name VHDL_FILE rtl/ps2_kbd.vhd
 set_global_assignment -name VHDL_FILE rtl/osi_kbd.vhd
 set_global_assignment -name VHDL_FILE rtl/terminal.vhd
@@ -127,3 +128,30 @@ set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to sd_miso
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to sd_cd
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to i2c_scl
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to i2c_sda
+
+# ---------------------------------------------------------------- Ethernet RTL8211EG (daughter J3 = core U8)
+# MII at 10/100 Mbit/s: only TXD0-3 / RXD0-3 are used. RXD4-7 are the PHY's
+# strap pins, so they are left alone (unassigned).
+set_location_assignment PIN_D12 -to eth_rx_clk   # U8-37 RXCLK
+set_location_assignment PIN_G15 -to eth_rx_dv    # U8-42 RXDV
+set_location_assignment PIN_K15 -to eth_rx_er    # U8-32 RXER
+set_location_assignment PIN_G16 -to eth_rxd[0]   # U8-41
+set_location_assignment PIN_J15 -to eth_rxd[1]   # U8-40
+set_location_assignment PIN_J16 -to eth_rxd[2]   # U8-39
+set_location_assignment PIN_F14 -to eth_rxd[3]   # U8-38
+set_location_assignment PIN_P14 -to eth_tx_clk   # U8-22 TXCLK
+set_location_assignment PIN_N16 -to eth_tx_en    # U8-28 TXEN
+set_location_assignment PIN_R14 -to eth_tx_er    # U8-17 TXER
+set_location_assignment PIN_L15 -to eth_txd[0]   # U8-27
+set_location_assignment PIN_N15 -to eth_txd[1]   # U8-25
+set_location_assignment PIN_R16 -to eth_txd[2]   # U8-24
+set_location_assignment PIN_P15 -to eth_txd[3]   # U8-23
+set_location_assignment PIN_L16 -to eth_gtx_clk  # U8-29 GTXCLK (not used in MII)
+set_location_assignment PIN_T13 -to eth_mdc      # U8-16
+set_location_assignment PIN_R13 -to eth_mdio     # U8-15
+set_location_assignment PIN_P16 -to eth_rst_n    # U8-26 PHYRSTB
+set_instance_assignment -name FAST_INPUT_REGISTER ON -to eth_rxd[*]
+set_instance_assignment -name FAST_INPUT_REGISTER ON -to eth_rx_dv
+set_instance_assignment -name FAST_INPUT_REGISTER ON -to eth_rx_er
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to eth_txd[*]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to eth_tx_en
