@@ -30,6 +30,7 @@ set_global_assignment -name VHDL_FILE rtl/mem_blocks.vhd
 set_global_assignment -name VHDL_FILE rtl/acia6850.vhd
 set_global_assignment -name VHDL_FILE rtl/sdram_ctl.vhd
 set_global_assignment -name VHDL_FILE rtl/vdu_vga.vhd
+set_global_assignment -name VHDL_FILE rtl/gfx_plot.vhd
 set_global_assignment -name VHDL_FILE rtl/ps2_kbd.vhd
 set_global_assignment -name VHDL_FILE rtl/osi_kbd.vhd
 set_global_assignment -name VHDL_FILE rtl/terminal.vhd

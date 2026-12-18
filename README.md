@@ -20,10 +20,11 @@ The blog about the project, CALC65, DB65 and WP65: **[blog.bartvoip.co.uk](https
 | `$C000-$C01F` | reads `$FF` (old disk PIA/ACIA, not fitted) |
 | `$C080-$C081` | 6850 ACIA console (mirrored to `$C08F`) |
 | `$C090-$C09F` | minimal VIA: ORB/IRB (`$C090`), DDRB (`$C092`) only. Port B: PB0 SD CLK, PB1 SD DI, PB2 SD CS (outputs), PB6 SD CD, PB7 SD DO (inputs). Other registers read `$FF`. |
-| `$C0A0` | bank latch (reads back too): bit 0 = 1 Forth ROM at `$A000`, bit 1 = 1 [OSI mode](#osi-mode), bit 2 = OSI keyboard polarity, bit 3 = 1 extension ROM at `$A000` (10CL025 only, used by the ROM itself) |
+| `$C0A0` | bank latch (reads back too): bit 0 = 1 Forth ROM at `$A000`, bit 1 = 1 [OSI mode](#osi-mode), bit 2 = OSI keyboard polarity, bit 3 = 1 extension ROM at `$D000` in place of DOSX (10CL025 only, used by the ROM itself) |
 | `$C0B0` | I2C for the [clock](#real-time-clock): write bit 0 = SCL, bit 1 = SDA (1 lets the line go, 0 pulls it low); read the two lines (mirrored to `$C0BF`) |
 | `$C0C0-$C0C2` | [RAM disk](#ram-disk) port: `$C0C0`/`$C0C1` address low/high (read and write), `$C0C2` the byte at that address in the SRAM's upper 64K (read or write). Each `$C0C2` access moves the address on by one. |
 | `$C0D0-$C0D7` | screen port (10CL025 only): `$C0D0`/`$C0D1` the cursor's column/row (row 0 = top of the screen), `$C0D2`/`$C0D3` the column/row to read, `$C0D4` the character there (the column then moves on by one), `$C0D7` = `$A5` (the port is there). BASIC's full-screen editing uses it. |
+| `$C0E0-$C0EF` | graphics (10CL025 only), 320 × 200 in 4 colours: `$C0E0` mode (bit 0 on, bit 1 text off), `$C0E1`/`$C0E2` X, `$C0E3` Y, `$C0E4` colour, `$C0E5` command (1 plot, 2 clear to the colour, 3 read the pixel into `$C0E6`; reads bit 7 = busy), `$C0E8-$C0EB` the ANSI colour shown for colours 0-3, `$C0EF` = `$47`. See `rtl/gfx_plot.vhd` and the BASIC statements in [DOS_COMMANDS.md](DOS_COMMANDS.md). |
 | `$C100-$CFFF` | ROM (on-chip): SD card driver, `MO` command and RAM disk (`rom/SD.S`), the disassembler tables BUG65 uses (`rom/DIS.S`) |
 | `$D000-$DFFF` | ROM 4K (on-chip): DOSX extension commands (in [OSI mode](#osi-mode): screen RAM `$D000-$D7FF`, keyboard `$DF00`) |
 | `$E000-$FFFF` | ROM 8K (on-chip): OS-65D DOS |

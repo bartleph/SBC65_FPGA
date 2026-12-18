@@ -5,8 +5,8 @@
  * Usage:  bin2vhd <rom.bin> <rom_image_pkg.vhd> [hex load address]
  *
  *   The FPGA holds four 8K ROM regions:
- *       ROM_X   the extension ROM (10CL025): $8000-$9FFF of the file,
- *               run at $A000-$BFFF when bank latch bit 3 is set
+ *       ROM_X   the extension ROM (10CL025): $8000-$8FFF of the file,
+ *               run at $D000-$DFFF when bank latch bit 3 is set
  *       ROM_A   $A000-$BFFF
  *       ROM_CD  $C000-$DFFF  ($C000-$C0FF is I/O and not used)
  *       ROM_E   $E000-$FFFF
@@ -24,7 +24,7 @@ static unsigned char mem[65536];
 static void emit(FILE *out, const char *name, unsigned base, unsigned size)
 {
     unsigned i;
-    fprintf(out, "  constant %s : rom8k_t := (\n", name);
+    fprintf(out, "  constant %s : %s := (\n", name, size == 4096 ? "rom4k_t" : "rom8k_t");
     for (i = 0; i < size; i++) {
         if (i % 16 == 0) fprintf(out, "    ");
         fprintf(out, "x\"%02X\"%s", mem[base + i], (i == size - 1) ? "" : ",");
@@ -69,7 +69,8 @@ int main(int argc, char *argv[])
     fprintf(out, "library ieee;\nuse ieee.std_logic_1164.all;\n\n");
     fprintf(out, "package rom_image_pkg is\n");
     fprintf(out, "  type rom8k_t is array (0 to 8191) of std_logic_vector(7 downto 0);\n");
-    emit(out, "ROM_X", 0x8000, 8192);
+    fprintf(out, "  type rom4k_t is array (0 to 4095) of std_logic_vector(7 downto 0);\n");
+    emit(out, "ROM_X", 0x8000, 4096);
     emit(out, "ROM_A", 0xA000, 8192);
     emit(out, "ROM_CD", 0xC000, 8192);
     emit(out, "ROM_E", 0xE000, 8192);

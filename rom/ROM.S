@@ -129,10 +129,12 @@ WPH = $23
 ; $8000-$9FFF  I/O AREA (ACIA $8000, VIA $9000) - NOT IN THE EEPROM
 ; ======================================================================
 .if FPGA48
-; THE 10CL025 BUILD'S EXTENSION ROM IS HERE IN THE FILE; IT RUNS AT $A000
-        .org $A000
+; THE 10CL025 BUILD'S EXTENSION ROM IS HERE IN THE FILE ($8000-$8FFF); IT
+; RUNS AT $D000-$DFFF IN PLACE OF THE DOSX ROM WHILE BANK LATCH BIT 3 IS SET
+        .org $D000
         .include "XROM.S"
-        .res $C000 - *, $FF
+        .res $E000 - *, $FF
+        .res $1000, $FF
 .else
         .org $8000
         .res $2000, $FF
@@ -5258,18 +5260,20 @@ L_E3CB:
 HOME:
         jmp SD_HOME                       ; $E3DC  (SD) was JSR STEPOUT
 .if FPGA48
-; SCRCHK - EDKEY'S UP/DOWN ARROW ("A"/"B" IN A): IF THE BOARD HAS THE
-; SCREEN PORT (10CL025), SWITCH IN THE EXTENSION ROM AND GO TO ITS
-; FULL-SCREEN EDITOR (IT COMES BACK THROUGH XRET STRAIGHT TO THE EDITOR).
-; OTHERWISE RETURN AND UP/DOWN ARE START/END OF THE LINE, AS BEFORE.
+; XGO - CALL THE EXTENSION ROM (10CL025): A = WHAT FOR ("!" THE TOKENISER,
+; $91 A STATEMENT AFTER "!", "A"-"D" AN ARROW KEY IN BASIC'S EDITOR). WITH
+; NO EXTENSION ROM (10CL006: NO SCREEN PORT) IT JUST RETURNS, C=1, A KEPT.
+; THE EXTENSION ROM RETURNS THROUGH XOFFP (OR SOMEWHERE ELSE, SEE XROM.S).
 ; (IN THE OLD FLOPPY HOME CODE, NOT USED WITH THE SD CARD)
-SCRCHK: cmp #'C'
-        bcs @r                            ; LEFT OR RIGHT
-        ldx $C0D7
-        cpx #$A5
-        bne @r                            ; NO SCREEN PORT
-        jmp XSCR1
-@r:     rts
+XGO:    pha
+        lda $C0D7
+        cmp #$A5
+        beq @y
+        pla
+        rts
+@y:     lda #$08                          ; BANK LATCH BIT 3: THE EXTENSION ROM
+        tsb BANKREG
+        jmp XGO2
         .res $E3F1 - *, $FF
 .else
         jsr DELAY                         ; $E3DF  20 F1 E3
@@ -5293,7 +5297,8 @@ L_E3FB:
 STEPIN:
         jmp SD_STEP                       ; $E3FC  (SD) was LDA PIAB
 .if FPGA48
-        .res 4, $FF                       ; (FLOPPY CODE, NOT USED)
+XGO2:   pla                               ; (IN UNUSED FLOPPY CODE)
+        jmp XR::XENTRY
 .else
         ora #$04                          ; $E3FF  09 04
         bne L_E408                        ; $E401  D0 05
@@ -5317,10 +5322,6 @@ ESCWT:  ldy #16
         bne @w
         lda #$1B
 @r:     rts
-XSCR1:  ldx BANKREG                       ; SCRCHK: SWITCH THE EXTENSION ROM IN
-        pha
-        txa
-        jmp XSCR2
         .res $E41F - *, $FF
 .else
         .byte $EA,$EA                     ; $E406  (SD) was AND PIAB
@@ -5386,7 +5387,7 @@ EDKEY:  phy
         sta $375C                         ;  PROMPT, WHICH IS THIS EDITOR TOO)
         jsr INCHR                         ; "[" OR "O"
         jsr INCHR                         ; A B C D
-        jsr SCRCHK                        ; UP/DOWN: THE FULL-SCREEN EDITOR?
+        jsr XGO                           ; UP/DOWN: THE FULL-SCREEN EDITOR (10CL025)
         and #3                            ; D=0 A=1 B=2 C=3
         tax
         lda EDKT,x
@@ -5513,10 +5514,13 @@ L_E4B5:
 HLOAD:
         jmp SD_HEAD                       ; $E4CD  (SD) was LDA #$7F
 .if FPGA48
-XSCR2:  ora #$08                          ; BANK LATCH BIT 3: THE EXTENSION ROM
-        sta BANKREG
+; BANGG - BASIC'S EDIT TOKEN ($91, "!"): A GRAPHICS STATEMENT (10CL025, IN
+; THE EXTENSION ROM), OR AS BEFORE A DOS COMMAND OR EDIT (BANG)
+BANGG:  pha
+        lda #$91
+        jsr XGO
         pla
-        jmp XENTRY
+        jmp BANG
         .res $E4DA - *, $FF
 .else
         .byte $EA,$EA                     ; $E4D0  (SD) was AND PIAB
@@ -5531,8 +5535,7 @@ HUNLD:
         jmp SD_HEAD                       ; $E4DA  (SD) was LDA #$80 / ORA PIAB
 L_E4DC = HUNLD + 2                        ; (old label, now unused code)
 .if FPGA48
-XRET:   stx BANKREG                       ; THE EXTENSION ROM GOES OUT HERE
-        rts
+        .res 4, $FF                       ; (FLOPPY CODE, NOT USED)
 .else
         .byte $EA,$EA                     ; $E4DD
         bne L_E4D2                        ; $E4DF  D0 F1
@@ -5730,6 +5733,10 @@ I2RD:   php
         lda #2                  ; SCL LOW, SDA LET GO
         sta I2CR
         lda RTMP
+        rts
+; XOFFP - THE EXTENSION ROM GOES OUT (A = 8), THEN PLA / RTS
+XOFFP:  trb BANKREG
+        pla
         rts
 .endif
         .res $E641 - *, $FF
@@ -6187,10 +6194,26 @@ CMD_PU:
 CMD_RE:
         jsr GETCH                         ; $E95E  20 45 EA
 .if FPGA48
-        cmp #$FF                          ; FPGA: NO RE A (THE OLD ASSEMBLER IS GONE)
+        cmp #$42                          ; FPGA: ONLY RE B AND RE M (NO OLD
+        bne @m                            ;  ASSEMBLER OR EM)
+        jmp $2C0B
+@m:     cmp #$4D
+        bne @b
+        jsr SWAP213
+        jmp ($FEFC)
+@b:     jmp BADCMD
+
+; BANGT - THE TOKENISER MET "!" (A): THE EXTENSION ROM DECIDES (10CL025),
+; OR AS BEFORE: AT THE START OF A LINE THE EDIT TOKEN AND THE REST AS TYPED
+; (BANGCR), ANYWHERE ELSE JUST THE CHARACTER
+BANGT:  jsr XGO
+        cpx $3753
+        bne @c
+        jmp BANGCR
+@c:     jmp $05C5
+        .assert * = $E983, error, "CMD_RE/BANGT must end at $E983"
 .else
         cmp #$41                          ; $E961  C9 41
-.endif
         bne L_E968                        ; $E963  D0 03
         jmp $2C04                         ; $E965  4C 04 2C
 L_E968:
@@ -6198,11 +6221,7 @@ L_E968:
         bne L_E96F                        ; $E96A  D0 03
         jmp $2C0B                         ; $E96C  4C 0B 2C
 L_E96F:
-.if FPGA48
-        cmp #$FF                          ; FPGA: NO RE E (EM IS GONE)
-.else
         cmp #$45                          ; $E96F  C9 45
-.endif
         bne L_E976                        ; $E971  D0 03
         jmp $2C12                         ; $E973  4C 12 2C
 L_E976:
@@ -6212,6 +6231,7 @@ L_E976:
         jmp ($FEFC)                       ; $E97D  6C FC FE
 L_E980:
         jmp BADCMD                        ; $E980  4C 3D E8
+.endif
 
 ; XQ name - load a file and run it at $3A7E
 CMD_XQ:
@@ -6855,12 +6875,24 @@ L_EDAE:
         bne L_EDB8                        ; $EDB3  D0 03
         jmp $05C1                         ; $EDB5  4C C1 05
 L_EDB8:
+.if FPGA48
+        cmp #$21                          ; $EDB8  "!" (BANGT, IN CMD_RE)
+        bne L_EDC6
+        jmp BANGT
+; XON - THE EXTENSION ROM COMES BACK IN AFTER IT CALLED A BASIC ROUTINE
+; (SEE XBAS IN XROM.S)
+XON:    lda #$08
+        tsb BANKREG
+        rts
+        .byte $FF
+.else
         cmp #$21                          ; $EDB8  C9 21
         bne L_EDC6                        ; $EDBA  D0 0A
         cpx $3753                         ; $EDBC  EC 53 37
         bne L_EDC6                        ; $EDBF  D0 05
         jmp BANGCR                        ; $EDC1  (WAS LDA #$91 / JMP $05C3): "!" AT THE START OF A LINE
         .byte $FF,$FF                     ; $EDC4
+.endif
 L_EDC6:
         jmp $05C5                         ; $EDC6  4C C5 05
         lda $3753                         ; $EDC9  AD 53 37
@@ -8071,7 +8103,11 @@ D_F589:                                   ; START-UP MESSAGE (WAS "OS-65D V3.3 R
 PATCH_F778:
         .word $0222                       ; $F778
         .byte $6F     ; was $6F
+.if FPGA48
+        .word BANGG-1                     ; EDIT ($91): "!" graphics (10CL025), "!cmd" -> DOS, else EDIT
+.else
         .word BANG-1                      ; EDIT ($91): "!cmd" -> DOS, else EDIT ($ED20)
+.endif
         .word $0460                       ; $F77D
         .byte $A1     ; was $A1
         .word $E329

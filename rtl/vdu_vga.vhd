@@ -42,6 +42,12 @@ entity vdu_vga is
     cur_on   : in  std_logic;
     osi      : in  std_logic;
     colour   : in  unsigned(1 downto 0);
+    -- the 320 x 200 graphics screen (4 colours, 4 pixels a byte, left pixel
+    -- in bits 7-6, 80 bytes a line), shown double size from line 40
+    gfx_addr : out std_logic_vector(13 downto 0);
+    gfx_q    : in  std_logic_vector(7 downto 0);    -- valid 1 clock after addr
+    gmode    : in  std_logic_vector(1 downto 0);    -- bit 0 graphics on, bit 1 text off
+    gpal     : in  std_logic_vector(15 downto 0);   -- colours 3..0: 4 bits each (ANSI 0-15)
     hsync_n  : out std_logic;
     vsync_n  : out std_logic;
     red      : out std_logic_vector(4 downto 0);
@@ -90,6 +96,16 @@ architecture rtl of vdu_vga is
   signal pix_attr  : std_logic_vector(7 downto 0) := x"87";
   signal dflt      : std_logic_vector(15 downto 0);     -- the F9 colour, RGB565
   signal fg, bg, rgb : std_logic_vector(15 downto 0);
+
+  constant G_TOP   : natural := 40;       -- graphics lines 40-439 (200 x 2)
+  constant G_BOT   : natural := 440;
+  signal gbase     : unsigned(13 downto 0) := (others => '0');  -- (v-40)/2 * 80
+  signal next_g    : std_logic_vector(7 downto 0) := (others => '0');
+  signal gshreg    : std_logic_vector(7 downto 0) := (others => '0');
+  signal gpix      : std_logic_vector(1 downto 0) := "00";
+  signal garea     : std_logic := '0';    -- this pixel is in the graphics area
+  signal g_in      : boolean := false;    -- this line is
+  signal gidx      : std_logic_vector(3 downto 0);
 
   -- the 16 colours (RGB565): 0-7 normal, 8-15 bright
   type pal_t is array (0 to 15) of std_logic_vector(15 downto 0);
@@ -185,6 +201,35 @@ begin
       vis  := v < V_VIS;
       frow := crow;
 
+      -- graphics: the byte address of each line (set with the line
+      -- counter, before the line's first fetch), then one byte a column
+      if h = H_TOTAL - 1 then
+        if v = G_TOP - 1 then
+          g_in  <= osi = '0';
+          gbase <= (others => '0');
+        elsif v = G_BOT - 1 then
+          g_in  <= false;
+        elsif v >= G_TOP and v < G_BOT - 1 and (v - G_TOP) mod 2 = 1 then
+          gbase <= gbase + 80;
+        end if;
+      end if;
+      if col < COLS and vis and sub = 0 then
+        gfx_addr <= std_logic_vector(gbase + col);
+      end if;
+      if sub = 3 then
+        next_g <= gfx_q;
+      end if;
+      if sub mod 4 = 3 then
+        gshreg <= gshreg(5 downto 0) & "00";
+      end if;
+      if sub = 15 then
+        if col < COLS and vis and g_in then
+          gshreg <= next_g;
+        else
+          gshreg <= (others => '0');
+        end if;
+      end if;
+
       if col < COLS and vis then
         if sub = 0 then
           scr_addr <= std_logic_vector(
@@ -226,16 +271,31 @@ begin
       if col >= 1 and col <= COLS and v < V_VIS then
         pix      <= shreg(7);
         pix_attr <= cur_attr;
+        gpix     <= gshreg(7 downto 6);
+        if g_in and gmode(0) = '1' then garea <= '1'; else garea <= '0'; end if;
       else
         pix      <= '0';
         pix_attr <= x"87";                            -- border: black
+        gpix     <= "00";
+        garea    <= '0';
       end if;
     end if;
   end process;
 
   fg  <= dflt when pix_attr(7) = '1' else PAL(to_integer(unsigned(pix_attr(3 downto 0))));
   bg  <= PAL(to_integer(unsigned(pix_attr(6 downto 4))));
-  rgb <= fg when pix = '1' else bg;
+  -- the text goes over the graphics; where the graphics colour is 0 the
+  -- text's background shows. Text off (gmode bit 1): graphics only.
+  with gpix select gidx <=
+    gpal(3 downto 0)   when "00",
+    gpal(7 downto 4)   when "01",
+    gpal(11 downto 8)  when "10",
+    gpal(15 downto 12) when others;
+  rgb <= fg when pix = '1' and gmode(1) = '0' else
+         PAL(to_integer(unsigned(gidx))) when garea = '1' and
+                                             (gpix /= "00" or gmode(1) = '1') else
+         bg when gmode(1) = '0' else
+         PAL(0);
 
   red   <= rgb(15 downto 11);
   green <= rgb(10 downto 5);

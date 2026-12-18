@@ -5,112 +5,113 @@ use ieee.std_logic_1164.all;
 
 package rom_image_pkg is
   type rom8k_t is array (0 to 8191) of std_logic_vector(7 downto 0);
-  constant ROM_X : rom8k_t := (
-    x"4C",x"08",x"A0",x"58",x"52",x"4F",x"4D",x"00",x"AA",x"68",x"68",x"8A",x"20",x"86",x"A0",x"20",  -- $8000
-    x"BD",x"E0",x"C9",x"1B",x"F0",x"15",x"C9",x"0D",x"F0",x"30",x"C9",x"08",x"F0",x"1A",x"C9",x"7F",  -- $8010
-    x"F0",x"16",x"C9",x"20",x"90",x"E9",x"20",x"C7",x"E0",x"80",x"E4",x"20",x"06",x"E4",x"90",x"16",  -- $8020
-    x"20",x"BD",x"E0",x"20",x"BD",x"E0",x"80",x"D4",x"A9",x"44",x"20",x"86",x"A0",x"A9",x"20",x"20",  -- $8030
-    x"C7",x"E0",x"A9",x"44",x"80",x"C6",x"A0",x"00",x"F0",x"2A",x"AD",x"D1",x"C0",x"8D",x"D3",x"C0",  -- $8040
-    x"A9",x"00",x"8D",x"D2",x"C0",x"A0",x"00",x"A2",x"00",x"AD",x"D4",x"C0",x"29",x"7F",x"C9",x"20",  -- $8050
-    x"B0",x"02",x"A9",x"20",x"91",x"EE",x"C8",x"C9",x"20",x"F0",x"02",x"98",x"AA",x"CC",x"55",x"37",  -- $8060
-    x"90",x"E7",x"8A",x"A8",x"AD",x"67",x"37",x"91",x"EE",x"7A",x"AD",x"A0",x"C0",x"29",x"F7",x"AA",  -- $8070
-    x"AD",x"67",x"37",x"4C",x"DD",x"E4",x"48",x"A9",x"1B",x"20",x"C7",x"E0",x"A9",x"5B",x"20",x"C7",  -- $8080
-    x"E0",x"68",x"4C",x"C7",x"E0",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8090
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $80A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $80B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $80C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $80D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $80E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $80F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8100
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8110
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8120
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8130
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8140
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8150
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8160
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8170
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8180
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8190
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $81A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $81B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $81C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $81D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $81E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $81F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8200
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8210
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8220
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8230
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8240
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8250
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8260
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8270
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8280
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8290
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $82A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $82B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $82C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $82D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $82E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $82F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8300
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8310
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8320
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8330
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8340
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8350
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8360
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8370
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8380
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8390
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $83A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $83B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $83C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $83D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $83E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $83F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8400
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8410
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8420
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8430
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8440
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8450
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8460
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8470
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8480
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8490
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $84A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $84B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $84C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $84D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $84E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $84F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8500
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8510
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8520
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8530
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8540
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8550
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8560
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8570
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8580
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8590
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $85A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $85B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $85C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $85D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $85E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $85F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8600
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8610
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8620
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8630
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8640
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8650
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8660
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8670
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8680
+  type rom4k_t is array (0 to 4095) of std_logic_vector(7 downto 0);
+  constant ROM_X : rom4k_t := (
+    x"C9",x"21",x"D0",x"03",x"4C",x"B4",x"D0",x"C9",x"91",x"D0",x"03",x"4C",x"9F",x"D1",x"C9",x"43",  -- $8000
+    x"B0",x"03",x"4C",x"2A",x"D0",x"48",x"A9",x"08",x"4C",x"3C",x"E6",x"AA",x"A9",x"ED",x"48",x"A9",  -- $8010
+    x"BE",x"48",x"5A",x"DA",x"48",x"A9",x"08",x"4C",x"3C",x"E6",x"AA",x"68",x"68",x"8A",x"20",x"A5",  -- $8020
+    x"D0",x"20",x"BD",x"E0",x"C9",x"1B",x"F0",x"15",x"C9",x"0D",x"F0",x"30",x"C9",x"08",x"F0",x"1A",  -- $8030
+    x"C9",x"7F",x"F0",x"16",x"C9",x"20",x"90",x"E9",x"20",x"C7",x"E0",x"80",x"E4",x"20",x"06",x"E4",  -- $8040
+    x"90",x"16",x"20",x"BD",x"E0",x"20",x"BD",x"E0",x"80",x"D4",x"A9",x"44",x"20",x"A5",x"D0",x"A9",  -- $8050
+    x"20",x"20",x"C7",x"E0",x"A9",x"44",x"80",x"C6",x"A0",x"00",x"F0",x"2A",x"AD",x"D1",x"C0",x"8D",  -- $8060
+    x"D3",x"C0",x"A9",x"00",x"8D",x"D2",x"C0",x"A0",x"00",x"A2",x"00",x"AD",x"D4",x"C0",x"29",x"7F",  -- $8070
+    x"C9",x"20",x"B0",x"02",x"A9",x"20",x"91",x"EE",x"C8",x"C9",x"20",x"F0",x"02",x"98",x"AA",x"CC",  -- $8080
+    x"55",x"37",x"90",x"E7",x"8A",x"A8",x"AD",x"67",x"37",x"91",x"EE",x"7A",x"AD",x"67",x"37",x"48",  -- $8090
+    x"A9",x"08",x"4C",x"3C",x"E6",x"48",x"A9",x"1B",x"20",x"C7",x"E0",x"A9",x"5B",x"20",x"C7",x"E0",  -- $80A0
+    x"68",x"4C",x"C7",x"E0",x"DA",x"5A",x"B9",x"16",x"00",x"C9",x"94",x"F0",x"25",x"EC",x"53",x"37",  -- $80B0
+    x"D0",x"0E",x"8A",x"A8",x"20",x"F4",x"D0",x"20",x"20",x"D1",x"B0",x"04",x"A9",x"49",x"85",x"10",  -- $80C0
+    x"7A",x"FA",x"68",x"68",x"A9",x"05",x"48",x"A9",x"C2",x"48",x"A9",x"91",x"48",x"A9",x"08",x"4C",  -- $80D0
+    x"3C",x"E6",x"7A",x"FA",x"68",x"68",x"A9",x"05",x"48",x"A9",x"C4",x"48",x"A9",x"21",x"48",x"A9",  -- $80E0
+    x"08",x"4C",x"3C",x"E6",x"DA",x"A2",x"00",x"C8",x"B9",x"00",x"00",x"C9",x"20",x"F0",x"F8",x"20",  -- $80F0
+    x"15",x"D1",x"9D",x"50",x"2E",x"E8",x"E0",x"07",x"B0",x"06",x"C8",x"B9",x"00",x"00",x"D0",x"EF",  -- $8100
+    x"9E",x"50",x"2E",x"FA",x"60",x"C9",x"61",x"90",x"06",x"C9",x"7B",x"B0",x"02",x"29",x"DF",x"60",  -- $8110
+    x"A2",x"00",x"9C",x"70",x"2E",x"AC",x"70",x"2E",x"B9",x"66",x"D1",x"F0",x"37",x"9C",x"71",x"2E",  -- $8120
+    x"AC",x"70",x"2E",x"B9",x"66",x"D1",x"29",x"7F",x"AC",x"71",x"2E",x"D9",x"50",x"2E",x"D0",x"14",  -- $8130
+    x"EE",x"71",x"2E",x"AC",x"70",x"2E",x"EE",x"70",x"2E",x"B9",x"66",x"D1",x"0A",x"90",x"E1",x"AC",  -- $8140
+    x"71",x"2E",x"38",x"60",x"AC",x"70",x"2E",x"B9",x"66",x"D1",x"C8",x"0A",x"90",x"F9",x"8C",x"70",  -- $8150
+    x"2E",x"E8",x"80",x"C1",x"18",x"60",x"50",x"4C",x"4F",x"D4",x"4C",x"49",x"4E",x"C5",x"44",x"52",  -- $8160
+    x"41",x"D7",x"43",x"49",x"52",x"43",x"4C",x"C5",x"42",x"4F",x"D8",x"52",x"45",x"43",x"D4",x"43",  -- $8170
+    x"4C",x"C7",x"49",x"4E",x"CB",x"50",x"41",x"CC",x"47",x"D2",x"00",x"B4",x"D2",x"CB",x"D2",x"D4",  -- $8180
+    x"D2",x"F5",x"D3",x"EE",x"D2",x"50",x"D3",x"75",x"D2",x"98",x"D2",x"A1",x"D2",x"5A",x"D2",x"A0",  -- $8190
+    x"00",x"A2",x"00",x"B1",x"C7",x"F0",x"0C",x"20",x"15",x"D1",x"9D",x"50",x"2E",x"C8",x"E8",x"E0",  -- $81A0
+    x"07",x"90",x"F0",x"9E",x"50",x"2E",x"20",x"20",x"D1",x"B0",x"03",x"4C",x"15",x"D0",x"98",x"18",  -- $81B0
+    x"65",x"C7",x"85",x"C7",x"90",x"02",x"E6",x"C8",x"8A",x"0A",x"AA",x"AD",x"5E",x"2E",x"29",x"03",  -- $81C0
+    x"8D",x"5F",x"2E",x"20",x"DF",x"D1",x"68",x"68",x"68",x"48",x"A9",x"08",x"4C",x"3C",x"E6",x"BD",  -- $81D0
+    x"8C",x"D1",x"48",x"BD",x"8B",x"D1",x"48",x"60",x"A9",x"B8",x"A0",x"0C",x"20",x"1B",x"D0",x"A9",  -- $81E0
+    x"71",x"A0",x"16",x"20",x"1B",x"D0",x"A5",x"1A",x"C9",x"08",x"90",x"05",x"A9",x"FF",x"A0",x"07",  -- $81F0
+    x"60",x"A8",x"A5",x"19",x"60",x"A9",x"12",x"A0",x"0E",x"20",x"1B",x"D0",x"60",x"A9",x"17",x"A0",  -- $8200
+    x"16",x"20",x"1B",x"D0",x"8A",x"60",x"20",x"C6",x"00",x"C9",x"2C",x"D0",x"0B",x"20",x"C0",x"00",  -- $8210
+    x"20",x"0D",x"D2",x"29",x"03",x"8D",x"5F",x"2E",x"60",x"20",x"E8",x"D1",x"8D",x"60",x"2E",x"8C",  -- $8220
+    x"61",x"2E",x"20",x"05",x"D2",x"20",x"E8",x"D1",x"8D",x"62",x"2E",x"8C",x"63",x"2E",x"60",x"20",  -- $8230
+    x"29",x"D2",x"20",x"05",x"D2",x"20",x"E8",x"D1",x"8D",x"64",x"2E",x"8C",x"65",x"2E",x"20",x"05",  -- $8240
+    x"D2",x"20",x"E8",x"D1",x"8D",x"66",x"2E",x"8C",x"67",x"2E",x"60",x"20",x"C6",x"00",x"D0",x"04",  -- $8250
+    x"A9",x"01",x"D0",x"09",x"20",x"0D",x"D2",x"C9",x"02",x"90",x"02",x"A9",x"03",x"8D",x"E0",x"C0",  -- $8260
+    x"A9",x"03",x"8D",x"5E",x"2E",x"60",x"A9",x"00",x"8D",x"5F",x"2E",x"20",x"C6",x"00",x"F0",x"08",  -- $8270
+    x"20",x"0D",x"D2",x"29",x"03",x"8D",x"5F",x"2E",x"AD",x"5F",x"2E",x"8D",x"E4",x"C0",x"A9",x"02",  -- $8280
+    x"8D",x"E5",x"C0",x"2C",x"E5",x"C0",x"30",x"FB",x"60",x"20",x"0D",x"D2",x"29",x"03",x"8D",x"5E",  -- $8290
+    x"2E",x"60",x"20",x"0D",x"D2",x"29",x"03",x"48",x"20",x"05",x"D2",x"20",x"0D",x"D2",x"29",x"0F",  -- $82A0
+    x"FA",x"9D",x"E8",x"C0",x"60",x"20",x"29",x"D2",x"20",x"16",x"D2",x"A2",x"03",x"BD",x"60",x"2E",  -- $82B0
+    x"9D",x"72",x"2E",x"9D",x"76",x"2E",x"CA",x"10",x"F4",x"4C",x"17",x"D5",x"20",x"3F",x"D2",x"20",  -- $82C0
+    x"16",x"D2",x"4C",x"51",x"D5",x"20",x"29",x"D2",x"20",x"16",x"D2",x"A2",x"03",x"BD",x"60",x"2E",  -- $82D0
+    x"9D",x"64",x"2E",x"BD",x"76",x"2E",x"9D",x"60",x"2E",x"CA",x"10",x"F1",x"4C",x"51",x"D5",x"20",  -- $82E0
+    x"3F",x"D2",x"20",x"16",x"D2",x"A2",x"07",x"BD",x"60",x"2E",x"9D",x"50",x"2E",x"CA",x"10",x"F7",  -- $82F0
+    x"AD",x"52",x"2E",x"8D",x"66",x"2E",x"AD",x"53",x"2E",x"8D",x"67",x"2E",x"20",x"51",x"D5",x"20",  -- $8300
+    x"45",x"D3",x"AD",x"54",x"2E",x"8D",x"60",x"2E",x"AD",x"55",x"2E",x"8D",x"61",x"2E",x"20",x"51",  -- $8310
+    x"D5",x"20",x"45",x"D3",x"AD",x"56",x"2E",x"8D",x"62",x"2E",x"AD",x"57",x"2E",x"8D",x"63",x"2E",  -- $8320
+    x"20",x"51",x"D5",x"20",x"45",x"D3",x"AD",x"50",x"2E",x"8D",x"64",x"2E",x"AD",x"51",x"2E",x"8D",  -- $8330
+    x"65",x"2E",x"4C",x"51",x"D5",x"A2",x"07",x"BD",x"50",x"2E",x"9D",x"60",x"2E",x"CA",x"10",x"F7",  -- $8340
+    x"60",x"20",x"3F",x"D2",x"20",x"16",x"D2",x"20",x"84",x"D3",x"AD",x"62",x"2E",x"8D",x"74",x"2E",  -- $8350
+    x"AD",x"63",x"2E",x"8D",x"75",x"2E",x"20",x"A5",x"D3",x"AD",x"62",x"2E",x"CD",x"66",x"2E",x"D0",  -- $8360
+    x"08",x"AD",x"63",x"2E",x"CD",x"67",x"2E",x"F0",x"0A",x"EE",x"62",x"2E",x"D0",x"DC",x"EE",x"63",  -- $8370
+    x"2E",x"80",x"D7",x"60",x"AD",x"66",x"2E",x"CD",x"62",x"2E",x"AD",x"67",x"2E",x"ED",x"63",x"2E",  -- $8380
+    x"B0",x"12",x"A2",x"01",x"BD",x"62",x"2E",x"BC",x"66",x"2E",x"9D",x"66",x"2E",x"98",x"9D",x"62",  -- $8390
+    x"2E",x"CA",x"10",x"F0",x"60",x"AD",x"60",x"2E",x"8D",x"72",x"2E",x"AD",x"61",x"2E",x"8D",x"73",  -- $83A0
+    x"2E",x"A2",x"01",x"AD",x"64",x"2E",x"CD",x"60",x"2E",x"AD",x"65",x"2E",x"ED",x"61",x"2E",x"B0",  -- $83B0
+    x"02",x"A2",x"FF",x"8E",x"6C",x"2E",x"20",x"17",x"D5",x"AD",x"72",x"2E",x"CD",x"64",x"2E",x"D0",  -- $83C0
+    x"08",x"AD",x"73",x"2E",x"CD",x"65",x"2E",x"F0",x"1C",x"AD",x"6C",x"2E",x"30",x"0A",x"EE",x"72",  -- $83D0
+    x"2E",x"D0",x"E3",x"EE",x"73",x"2E",x"80",x"DE",x"AD",x"72",x"2E",x"D0",x"03",x"CE",x"73",x"2E",  -- $83E0
+    x"CE",x"72",x"2E",x"80",x"D1",x"60",x"20",x"29",x"D2",x"20",x"05",x"D2",x"20",x"E8",x"D1",x"8D",  -- $83F0
+    x"64",x"2E",x"8C",x"65",x"2E",x"20",x"16",x"D2",x"A2",x"03",x"BD",x"60",x"2E",x"9D",x"58",x"2E",  -- $8400
+    x"9D",x"76",x"2E",x"CA",x"10",x"F4",x"9C",x"66",x"2E",x"9C",x"67",x"2E",x"38",x"A9",x"01",x"ED",  -- $8410
+    x"64",x"2E",x"8D",x"5C",x"2E",x"A9",x"00",x"ED",x"65",x"2E",x"8D",x"5D",x"2E",x"AD",x"64",x"2E",  -- $8420
+    x"CD",x"66",x"2E",x"AD",x"65",x"2E",x"ED",x"67",x"2E",x"B0",x"01",x"60",x"20",x"8F",x"D4",x"EE",  -- $8430
+    x"66",x"2E",x"D0",x"03",x"EE",x"67",x"2E",x"AD",x"5D",x"2E",x"10",x"0D",x"AD",x"66",x"2E",x"0A",  -- $8440
+    x"AA",x"AD",x"67",x"2E",x"2A",x"A8",x"4C",x"79",x"D4",x"AD",x"64",x"2E",x"D0",x"03",x"CE",x"65",  -- $8450
+    x"2E",x"CE",x"64",x"2E",x"38",x"AD",x"66",x"2E",x"ED",x"64",x"2E",x"AA",x"AD",x"67",x"2E",x"ED",  -- $8460
+    x"65",x"2E",x"A8",x"8A",x"0A",x"AA",x"98",x"2A",x"A8",x"E8",x"D0",x"01",x"C8",x"8A",x"18",x"6D",  -- $8470
+    x"5C",x"2E",x"8D",x"5C",x"2E",x"98",x"6D",x"5D",x"2E",x"8D",x"5D",x"2E",x"4C",x"2D",x"D4",x"A2",  -- $8480
+    x"00",x"DA",x"BD",x"9F",x"D4",x"20",x"A7",x"D4",x"FA",x"E8",x"E0",x"08",x"90",x"F3",x"60",x"00",  -- $8490
+    x"02",x"04",x"06",x"01",x"03",x"05",x"07",x"8D",x"6C",x"2E",x"A2",x"00",x"A0",x"02",x"4A",x"90",  -- $84A0
+    x"04",x"A2",x"02",x"A0",x"00",x"AD",x"6C",x"2E",x"29",x"02",x"D0",x"15",x"18",x"AD",x"58",x"2E",  -- $84B0
+    x"7D",x"64",x"2E",x"8D",x"72",x"2E",x"AD",x"59",x"2E",x"7D",x"65",x"2E",x"8D",x"73",x"2E",x"80",  -- $84C0
+    x"13",x"38",x"AD",x"58",x"2E",x"FD",x"64",x"2E",x"8D",x"72",x"2E",x"AD",x"59",x"2E",x"FD",x"65",  -- $84D0
+    x"2E",x"8D",x"73",x"2E",x"AD",x"6C",x"2E",x"29",x"04",x"D0",x"16",x"18",x"AD",x"5A",x"2E",x"79",  -- $84E0
+    x"64",x"2E",x"8D",x"74",x"2E",x"AD",x"5B",x"2E",x"79",x"65",x"2E",x"8D",x"75",x"2E",x"4C",x"17",  -- $84F0
+    x"D5",x"38",x"AD",x"5A",x"2E",x"F9",x"64",x"2E",x"8D",x"74",x"2E",x"AD",x"5B",x"2E",x"F9",x"65",  -- $8500
+    x"2E",x"8D",x"75",x"2E",x"4C",x"17",x"D5",x"AD",x"75",x"2E",x"D0",x"34",x"AD",x"74",x"2E",x"C9",  -- $8510
+    x"C8",x"B0",x"2D",x"AD",x"73",x"2E",x"F0",x"0B",x"C9",x"01",x"D0",x"24",x"AD",x"72",x"2E",x"C9",  -- $8520
+    x"40",x"B0",x"1D",x"AD",x"72",x"2E",x"8D",x"E1",x"C0",x"AD",x"73",x"2E",x"8D",x"E2",x"C0",x"AD",  -- $8530
+    x"74",x"2E",x"8D",x"E3",x"C0",x"AD",x"5F",x"2E",x"8D",x"E4",x"C0",x"A9",x"01",x"8D",x"E5",x"C0",  -- $8540
+    x"60",x"A2",x"03",x"BD",x"64",x"2E",x"9D",x"76",x"2E",x"CA",x"10",x"F7",x"38",x"AD",x"64",x"2E",  -- $8550
+    x"ED",x"60",x"2E",x"8D",x"68",x"2E",x"AD",x"65",x"2E",x"ED",x"61",x"2E",x"8D",x"69",x"2E",x"A2",  -- $8560
+    x"01",x"B0",x"13",x"A2",x"FF",x"38",x"A9",x"00",x"ED",x"68",x"2E",x"8D",x"68",x"2E",x"A9",x"00",  -- $8570
+    x"ED",x"69",x"2E",x"8D",x"69",x"2E",x"8E",x"6C",x"2E",x"38",x"AD",x"66",x"2E",x"ED",x"62",x"2E",  -- $8580
+    x"8D",x"6A",x"2E",x"AD",x"67",x"2E",x"ED",x"63",x"2E",x"8D",x"6B",x"2E",x"A2",x"FF",x"90",x"13",  -- $8590
+    x"A2",x"01",x"38",x"A9",x"00",x"ED",x"6A",x"2E",x"8D",x"6A",x"2E",x"A9",x"00",x"ED",x"6B",x"2E",  -- $85A0
+    x"8D",x"6B",x"2E",x"8E",x"6D",x"2E",x"18",x"AD",x"68",x"2E",x"6D",x"6A",x"2E",x"8D",x"6E",x"2E",  -- $85B0
+    x"AD",x"69",x"2E",x"6D",x"6B",x"2E",x"8D",x"6F",x"2E",x"A2",x"03",x"BD",x"60",x"2E",x"9D",x"72",  -- $85C0
+    x"2E",x"CA",x"10",x"F7",x"20",x"17",x"D5",x"AD",x"60",x"2E",x"CD",x"64",x"2E",x"D0",x"19",x"AD",  -- $85D0
+    x"61",x"2E",x"CD",x"65",x"2E",x"D0",x"11",x"AD",x"62",x"2E",x"CD",x"66",x"2E",x"D0",x"09",x"AD",  -- $85E0
+    x"63",x"2E",x"CD",x"67",x"2E",x"D0",x"01",x"60",x"AD",x"6E",x"2E",x"0A",x"8D",x"70",x"2E",x"AD",  -- $85F0
+    x"6F",x"2E",x"2A",x"8D",x"71",x"2E",x"38",x"AD",x"70",x"2E",x"ED",x"6A",x"2E",x"AD",x"71",x"2E",  -- $8600
+    x"ED",x"6B",x"2E",x"30",x"2D",x"18",x"AD",x"6E",x"2E",x"6D",x"6A",x"2E",x"8D",x"6E",x"2E",x"AD",  -- $8610
+    x"6F",x"2E",x"6D",x"6B",x"2E",x"8D",x"6F",x"2E",x"AD",x"6C",x"2E",x"30",x"0A",x"EE",x"60",x"2E",  -- $8620
+    x"D0",x"10",x"EE",x"61",x"2E",x"80",x"0B",x"AD",x"60",x"2E",x"D0",x"03",x"CE",x"61",x"2E",x"CE",  -- $8630
+    x"60",x"2E",x"38",x"AD",x"68",x"2E",x"ED",x"70",x"2E",x"AD",x"69",x"2E",x"ED",x"71",x"2E",x"10",  -- $8640
+    x"03",x"4C",x"C9",x"D5",x"18",x"AD",x"6E",x"2E",x"6D",x"68",x"2E",x"8D",x"6E",x"2E",x"AD",x"6F",  -- $8650
+    x"2E",x"6D",x"69",x"2E",x"8D",x"6F",x"2E",x"AD",x"6D",x"2E",x"30",x"0B",x"EE",x"62",x"2E",x"D0",  -- $8660
+    x"03",x"EE",x"63",x"2E",x"4C",x"C9",x"D5",x"AD",x"62",x"2E",x"D0",x"03",x"CE",x"63",x"2E",x"CE",  -- $8670
+    x"62",x"2E",x"4C",x"C9",x"D5",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8680
     x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8690
     x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $86A0
     x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $86B0
@@ -261,263 +262,7 @@ package rom_image_pkg is
     x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8FC0
     x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8FD0
     x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8FE0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $8FF0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9000
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9010
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9020
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9030
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9040
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9050
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9060
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9070
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9080
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9090
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $90A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $90B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $90C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $90D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $90E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $90F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9100
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9110
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9120
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9130
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9140
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9150
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9160
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9170
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9180
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9190
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $91A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $91B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $91C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $91D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $91E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $91F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9200
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9210
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9220
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9230
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9240
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9250
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9260
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9270
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9280
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9290
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $92A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $92B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $92C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $92D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $92E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $92F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9300
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9310
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9320
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9330
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9340
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9350
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9360
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9370
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9380
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9390
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $93A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $93B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $93C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $93D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $93E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $93F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9400
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9410
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9420
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9430
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9440
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9450
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9460
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9470
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9480
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9490
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $94A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $94B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $94C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $94D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $94E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $94F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9500
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9510
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9520
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9530
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9540
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9550
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9560
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9570
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9580
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9590
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $95A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $95B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $95C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $95D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $95E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $95F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9600
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9610
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9620
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9630
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9640
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9650
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9660
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9670
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9680
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9690
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $96A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $96B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $96C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $96D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $96E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $96F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9700
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9710
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9720
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9730
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9740
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9750
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9760
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9770
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9780
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9790
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $97A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $97B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $97C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $97D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $97E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $97F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9800
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9810
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9820
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9830
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9840
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9850
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9860
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9870
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9880
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9890
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $98A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $98B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $98C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $98D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $98E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $98F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9900
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9910
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9920
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9930
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9940
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9950
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9960
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9970
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9980
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9990
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $99A0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $99B0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $99C0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $99D0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $99E0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $99F0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A00
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A10
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A20
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A30
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A40
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A50
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A60
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A70
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A80
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9A90
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9AA0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9AB0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9AC0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9AD0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9AE0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9AF0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B00
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B10
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B20
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B30
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B40
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B50
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B60
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B70
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B80
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9B90
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9BA0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9BB0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9BC0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9BD0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9BE0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9BF0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C00
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C10
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C20
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C30
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C40
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C50
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C60
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C70
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C80
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9C90
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9CA0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9CB0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9CC0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9CD0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9CE0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9CF0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D00
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D10
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D20
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D30
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D40
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D50
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D60
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D70
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D80
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9D90
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9DA0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9DB0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9DC0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9DD0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9DE0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9DF0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E00
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E10
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E20
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E30
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E40
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E50
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E60
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E70
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E80
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9E90
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9EA0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9EB0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9EC0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9ED0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9EE0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9EF0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F00
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F10
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F20
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F30
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F40
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F50
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F60
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F70
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F80
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9F90
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9FA0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9FB0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9FC0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9FD0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",  -- $9FE0
-    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF"  -- $9FF0
+    x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF"  -- $8FF0
   );
   constant ROM_A : rom8k_t := (
     x"4C",x"CA",x"AC",x"4C",x"C7",x"AC",x"46",x"4F",x"52",x"54",x"48",x"2D",x"36",x"35",x"43",x"30",  -- $A000
@@ -1609,11 +1354,11 @@ package rom_image_pkg is
     x"0A",x"20",x"C7",x"E0",x"CA",x"D0",x"FA",x"8A",x"8D",x"B6",x"25",x"8D",x"AB",x"31",x"68",x"AA",  -- $E3A0
     x"4C",x"FA",x"EB",x"30",x"0D",x"98",x"48",x"A0",x"00",x"38",x"E9",x"0A",x"C8",x"B0",x"FB",x"4C",  -- $E3B0
     x"D9",x"EB",x"4C",x"EC",x"EB",x"00",x"00",x"B8",x"60",x"A2",x"03",x"BD",x"13",x"02",x"BC",x"57",  -- $E3C0
-    x"26",x"9D",x"57",x"26",x"98",x"9D",x"13",x"02",x"CA",x"10",x"F0",x"60",x"4C",x"05",x"C1",x"C9",  -- $E3D0
-    x"43",x"B0",x"0A",x"AE",x"D7",x"C0",x"E0",x"A5",x"D0",x"03",x"4C",x"17",x"E4",x"60",x"FF",x"FF",  -- $E3E0
-    x"FF",x"A2",x"0C",x"A0",x"31",x"20",x"80",x"E4",x"CA",x"D0",x"F8",x"60",x"4C",x"00",x"C1",x"FF",  -- $E3F0
-    x"FF",x"FF",x"FF",x"4C",x"00",x"C1",x"A0",x"10",x"AD",x"80",x"C0",x"4A",x"B0",x"08",x"CA",x"D0",  -- $E400
-    x"F7",x"88",x"D0",x"F4",x"A9",x"1B",x"60",x"AE",x"A0",x"C0",x"48",x"8A",x"4C",x"D0",x"E4",x"AD",  -- $E410
+    x"26",x"9D",x"57",x"26",x"98",x"9D",x"13",x"02",x"CA",x"10",x"F0",x"60",x"4C",x"05",x"C1",x"48",  -- $E3D0
+    x"AD",x"D7",x"C0",x"C9",x"A5",x"F0",x"02",x"68",x"60",x"A9",x"08",x"0C",x"A0",x"C0",x"4C",x"FF",  -- $E3E0
+    x"E3",x"A2",x"0C",x"A0",x"31",x"20",x"80",x"E4",x"CA",x"D0",x"F8",x"60",x"4C",x"00",x"C1",x"68",  -- $E3F0
+    x"4C",x"00",x"D0",x"4C",x"00",x"C1",x"A0",x"10",x"AD",x"80",x"C0",x"4A",x"B0",x"08",x"CA",x"D0",  -- $E400
+    x"F7",x"88",x"D0",x"F4",x"A9",x"1B",x"60",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"FF",x"AD",  -- $E410
     x"62",x"26",x"38",x"A2",x"FF",x"E8",x"E9",x"0A",x"B0",x"FB",x"69",x"0A",x"85",x"FA",x"8A",x"0A",  -- $E420
     x"0A",x"0A",x"0A",x"05",x"FA",x"4C",x"15",x"C1",x"AD",x"21",x"23",x"8D",x"D5",x"21",x"AD",x"22",  -- $E430
     x"23",x"8D",x"DA",x"21",x"4C",x"D8",x"06",x"5A",x"20",x"BD",x"E0",x"C9",x"1B",x"D0",x"24",x"20",  -- $E440
@@ -1625,8 +1370,8 @@ package rom_image_pkg is
     x"60",x"20",x"CD",x"E4",x"20",x"96",x"E4",x"A9",x"03",x"8D",x"10",x"C0",x"A9",x"58",x"8D",x"10",  -- $E4A0
     x"C0",x"60",x"4C",x"62",x"C2",x"C9",x"1B",x"F0",x"03",x"4C",x"D5",x"E2",x"20",x"06",x"E4",x"90",  -- $E4B0
     x"08",x"20",x"BD",x"E0",x"20",x"BD",x"E0",x"A9",x"00",x"60",x"FF",x"FF",x"FF",x"4C",x"00",x"C1",  -- $E4C0
-    x"09",x"08",x"8D",x"A0",x"C0",x"68",x"4C",x"00",x"A0",x"FF",x"4C",x"00",x"C1",x"8E",x"A0",x"C0",  -- $E4D0
-    x"60",x"A9",x"39",x"85",x"E5",x"20",x"DC",x"E3",x"20",x"E4",x"E9",x"20",x"F6",x"E4",x"AD",x"5D",  -- $E4E0
+    x"48",x"A9",x"91",x"20",x"DF",x"E3",x"68",x"4C",x"94",x"CF",x"4C",x"00",x"C1",x"FF",x"FF",x"FF",  -- $E4D0
+    x"FF",x"A9",x"39",x"85",x"E5",x"20",x"DC",x"E3",x"20",x"E4",x"E9",x"20",x"F6",x"E4",x"AD",x"5D",  -- $E4E0
     x"26",x"C9",x"39",x"D0",x"F3",x"60",x"4C",x"31",x"C2",x"4C",x"E7",x"E6",x"4C",x"18",x"E7",x"A9",  -- $E4F0
     x"03",x"8D",x"B0",x"C0",x"A9",x"01",x"8D",x"B0",x"C0",x"A9",x"00",x"8D",x"B0",x"C0",x"60",x"A9",  -- $E500
     x"00",x"8D",x"B0",x"C0",x"A9",x"01",x"8D",x"B0",x"C0",x"A9",x"03",x"8D",x"B0",x"C0",x"60",x"8D",  -- $E510
@@ -1647,8 +1392,8 @@ package rom_image_pkg is
     x"2E",x"80",x"E4",x"88",x"AD",x"3D",x"2E",x"18",x"60",x"88",x"38",x"60",x"08",x"A2",x"08",x"A9",  -- $E600
     x"03",x"8D",x"B0",x"C0",x"AD",x"B0",x"C0",x"4A",x"4A",x"2E",x"3D",x"2E",x"A9",x"02",x"8D",x"B0",  -- $E610
     x"C0",x"CA",x"D0",x"EB",x"28",x"A9",x"02",x"B0",x"02",x"A9",x"00",x"8D",x"B0",x"C0",x"09",x"01",  -- $E620
-    x"8D",x"B0",x"C0",x"A9",x"02",x"8D",x"B0",x"C0",x"AD",x"3D",x"2E",x"60",x"FF",x"FF",x"FF",x"FF",  -- $E630
-    x"FF",x"4C",x"3A",x"C1",x"20",x"D4",x"E5",x"B0",x"29",x"8D",x"42",x"2E",x"A2",x"05",x"DA",x"20",  -- $E640
+    x"8D",x"B0",x"C0",x"A9",x"02",x"8D",x"B0",x"C0",x"AD",x"3D",x"2E",x"60",x"1C",x"A0",x"C0",x"68",  -- $E630
+    x"60",x"4C",x"3A",x"C1",x"20",x"D4",x"E5",x"B0",x"29",x"8D",x"42",x"2E",x"A2",x"05",x"DA",x"20",  -- $E640
     x"D4",x"E5",x"FA",x"B0",x"47",x"9D",x"3E",x"2E",x"BD",x"C5",x"E6",x"AA",x"D0",x"F0",x"20",x"D4",  -- $E650
     x"E5",x"90",x"02",x"A9",x"00",x"8D",x"3E",x"2E",x"A9",x"01",x"8D",x"41",x"2E",x"20",x"18",x"E7",  -- $E660
     x"B0",x"42",x"20",x"E7",x"E6",x"B0",x"3D",x"A2",x"04",x"BD",x"3E",x"2E",x"3D",x"B7",x"E6",x"20",  -- $E670
@@ -1698,9 +1443,9 @@ package rom_image_pkg is
     x"E4",x"E9",x"20",x"24",x"F0",x"E6",x"E0",x"CE",x"7D",x"3A",x"D0",x"F3",x"A5",x"E0",x"8D",x"7D",  -- $E930
     x"3A",x"4C",x"11",x"EC",x"A2",x"00",x"20",x"4E",x"E9",x"20",x"BE",x"EA",x"A2",x"07",x"20",x"91",  -- $E940
     x"EA",x"9D",x"8B",x"23",x"20",x"91",x"EA",x"9D",x"8A",x"23",x"60",x"4C",x"52",x"FE",x"20",x"45",  -- $E950
-    x"EA",x"C9",x"FF",x"D0",x"03",x"4C",x"04",x"2C",x"C9",x"42",x"D0",x"03",x"4C",x"0B",x"2C",x"C9",  -- $E960
-    x"FF",x"D0",x"03",x"4C",x"12",x"2C",x"C9",x"4D",x"D0",x"06",x"20",x"C9",x"E3",x"6C",x"FC",x"FE",  -- $E970
-    x"4C",x"3D",x"E8",x"20",x"25",x"E9",x"4C",x"7E",x"3A",x"20",x"C1",x"E9",x"20",x"BB",x"EA",x"20",  -- $E980
+    x"EA",x"C9",x"42",x"D0",x"03",x"4C",x"0B",x"2C",x"C9",x"4D",x"D0",x"06",x"20",x"C9",x"E3",x"6C",  -- $E960
+    x"FC",x"FE",x"4C",x"3D",x"E8",x"20",x"DF",x"E3",x"EC",x"53",x"37",x"D0",x"03",x"4C",x"61",x"F1",  -- $E970
+    x"4C",x"C5",x"05",x"20",x"25",x"E9",x"4C",x"7E",x"3A",x"20",x"C1",x"E9",x"20",x"BB",x"EA",x"20",  -- $E980
     x"86",x"EA",x"20",x"C1",x"EA",x"20",x"A0",x"EA",x"8D",x"5F",x"26",x"20",x"CD",x"E4",x"20",x"5A",  -- $E990
     x"E5",x"4C",x"DA",x"E4",x"20",x"45",x"EA",x"E9",x"3F",x"C9",x"11",x"B0",x"0F",x"85",x"FD",x"20",  -- $E9A0
     x"43",x"E7",x"4C",x"DC",x"E3",x"20",x"FC",x"E3",x"E6",x"FD",x"D0",x"14",x"A9",x"06",x"4C",x"C8",  -- $E9B0
@@ -1767,8 +1512,8 @@ package rom_image_pkg is
     x"AD",x"67",x"37",x"91",x"EE",x"68",x"68",x"4C",x"7D",x"04",x"AC",x"6F",x"37",x"D0",x"04",x"AD",  -- $ED80
     x"22",x"23",x"60",x"A4",x"EE",x"CC",x"56",x"37",x"B0",x"14",x"CD",x"65",x"37",x"90",x"0F",x"C9",  -- $ED90
     x"20",x"D0",x"05",x"CC",x"53",x"37",x"F0",x"06",x"A0",x"00",x"91",x"EE",x"E6",x"EE",x"A9",x"00",  -- $EDA0
-    x"60",x"C9",x"3F",x"D0",x"03",x"4C",x"C1",x"05",x"C9",x"21",x"D0",x"0A",x"EC",x"53",x"37",x"D0",  -- $EDB0
-    x"05",x"4C",x"61",x"F1",x"FF",x"FF",x"4C",x"C5",x"05",x"AD",x"53",x"37",x"85",x"EE",x"AD",x"54",  -- $EDC0
+    x"60",x"C9",x"3F",x"D0",x"03",x"4C",x"C1",x"05",x"C9",x"21",x"D0",x"0A",x"4C",x"75",x"E9",x"A9",  -- $EDB0
+    x"08",x"0C",x"A0",x"C0",x"60",x"FF",x"4C",x"C5",x"05",x"AD",x"53",x"37",x"85",x"EE",x"AD",x"54",  -- $EDC0
     x"37",x"85",x"EF",x"AD",x"6E",x"37",x"F0",x"07",x"A0",x"00",x"AD",x"67",x"37",x"91",x"EE",x"A0",  -- $EDD0
     x"FF",x"C8",x"B1",x"EE",x"CD",x"67",x"37",x"F0",x"0A",x"AE",x"6D",x"37",x"F0",x"F3",x"20",x"EE",  -- $EDE0
     x"0A",x"D0",x"EE",x"A2",x"00",x"8E",x"6D",x"37",x"8C",x"68",x"37",x"A5",x"16",x"8D",x"69",x"37",  -- $EDF0
@@ -1923,7 +1668,7 @@ package rom_image_pkg is
     x"17",x"43",x"C7",x"E0",x"15",x"1A",x"40",x"C4",x"E0",x"B6",x"1A",x"40",x"C4",x"E0",x"B6",x"1B",  -- $F740
     x"E4",x"45",x"EA",x"D7",x"1B",x"51",x"CE",x"E7",x"97",x"1C",x"40",x"C4",x"E0",x"9D",x"1E",x"0D",  -- $F750
     x"55",x"E2",x"0E",x"1F",x"18",x"7E",x"E2",x"19",x"1F",x"01",x"D1",x"F0",x"1E",x"1F",x"00",x"00",  -- $F760
-    x"80",x"36",x"1F",x"7D",x"FA",x"E7",x"FF",x"FF",x"22",x"02",x"6F",x"93",x"CF",x"60",x"04",x"A1",  -- $F770
+    x"80",x"36",x"1F",x"7D",x"FA",x"E7",x"FF",x"FF",x"22",x"02",x"6F",x"CF",x"E4",x"60",x"04",x"A1",  -- $F770
     x"29",x"E3",x"72",x"04",x"CF",x"9C",x"EC",x"5B",x"05",x"19",x"C9",x"ED",x"88",x"05",x"36",x"BA",  -- $F780
     x"E0",x"92",x"05",x"43",x"C7",x"E0",x"97",x"05",x"43",x"C7",x"E0",x"9C",x"05",x"43",x"C7",x"E0",  -- $F790
     x"BE",x"05",x"01",x"B1",x"ED",x"08",x"0B",x"43",x"C7",x"E0",x"A9",x"16",x"D0",x"9F",x"EC",x"B9",  -- $F7A0

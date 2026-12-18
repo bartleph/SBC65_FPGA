@@ -112,7 +112,20 @@ function SBCMachine(rom32k, font) {
   const ram = new Uint8Array(0x10000);       // $0000-$BFFF used
   const rom = new Uint8Array(0x10000);
   for (let a = 0xA000; a < 0x10000; a++) rom[a] = rom32k[a - 0x8000];
-  const xrom = rom32k.subarray(0, 0x2000);   // the extension ROM ($8000-$9FFF of the file)
+  const xrom = rom32k.subarray(0, 0x1000);   // the extension ROM ($8000-$8FFF of the file), at $D000
+  // the graphics (10CL025, rtl/gfx_plot.vhd): 320 x 200, 4 colours, 80 bytes a line
+  m.gfx = new Uint8Array(16384);
+  const gdef = [0, 9, 11, 15];
+  const g = { mode: 0, x: 0, y: 0, col: 0, read: 0, pal: gdef.slice() };
+  m.gfxState = () => g;
+  function gcommand(c) {
+    if (c === 2) { m.gfx.fill(g.col * 0x55); m.term.dirty = true; return; }
+    if ((c === 1 || c === 3) && g.x < 320 && g.y < 200) {
+      const i = g.y * 80 + (g.x >> 2), sh = 6 - 2 * (g.x & 3);
+      g.read = (m.gfx[i] >> sh) & 3;
+      if (c === 1) { m.gfx[i] = (m.gfx[i] & ~(3 << sh)) | (g.col << sh); m.term.dirty = true; }
+    }
+  }
   m.ram = ram;
   m.rdisk = new Uint8Array(0x10000);         // the RAM disk (upper 64K of the SRAM)
   let rdPtr = 0;
@@ -144,10 +157,10 @@ function SBCMachine(rom32k, font) {
 
   function read(a) {
     if (a < 0xC000) {
-      if (a >= 0xA000 && xbank) return xrom[a - 0xA000];
       if (a >= 0xA000 && fbank) return rom[a];
       return ram[a];
     }
+    if (a >= 0xD000 && a < 0xE000 && xbank) return xrom[a - 0xD000];
     if (a >= 0xD000 && a < 0xE000 && osi && !inDx) {
       if (a < 0xD800) return m.term.chr[osiAddr(a)];
       if ((a & 1) === 0) return kbdRead();
@@ -173,6 +186,14 @@ function SBCMachine(rom32k, font) {
             case 7: return 0xA5;
           }
           return 0xFF;
+        case 0xC0E0:
+          switch (a & 15) {
+            case 0: return g.mode; case 1: return g.x & 255; case 2: return g.x >> 8;
+            case 3: return g.y; case 4: return g.col; case 5: return 0; case 6: return g.read;
+            case 8: case 9: case 10: case 11: return g.pal[(a & 15) - 8];
+            case 15: return 0x47;
+          }
+          return 0xFF;
         case 0xC0B0: return 0xFF;
         case 0xC0C0:
           if ((a & 3) === 0) return rdPtr & 0xFF;
@@ -186,7 +207,7 @@ function SBCMachine(rom32k, font) {
   }
   function write(a, v) {
     if (a < 0xC000) {
-      if (a >= 0xA000 && (fbank || xbank)) return;
+      if (a >= 0xA000 && fbank) return;
       ram[a] = v; return;
     }
     if (a >= 0xD000 && a < 0xE000 && osi && !inDx) {
@@ -208,6 +229,17 @@ function SBCMachine(rom32k, font) {
       case 0xC0A0:
         fbank = v & 1; kbinv = (v >> 2) & 1; xbank = (v >> 3) & 1;
         if (((v >> 1) & 1) !== osi) { osi = (v >> 1) & 1; m.term.setOSI(osi); }
+        return;
+      case 0xC0E0:
+        switch (a & 15) {
+          case 0: g.mode = v & 3; m.term.dirty = true; break;
+          case 1: g.x = (g.x & 256) | v; break;
+          case 2: g.x = (g.x & 255) | ((v & 1) << 8); break;
+          case 3: g.y = v; break;
+          case 4: g.col = v & 3; break;
+          case 5: gcommand(v & 3); break;
+          case 8: case 9: case 10: case 11: g.pal[(a & 15) - 8] = v & 15; m.term.dirty = true; break;
+        }
         return;
       case 0xC0D0:
         if ((a & 15) === 2) spCol = v & 127;
@@ -261,7 +293,8 @@ function SBCMachine(rom32k, font) {
   m.waitingForKey = () => m.starve > 50;
   m.reset = cold => {
     if (cold) { ram.fill(0); m.rdisk.fill(0); m.sd.powerOn(); }
-    fbank = 0; osi = 0; kbinv = 0; inDx = 0; xbank = 0; spCol = 0; spRow = 0; orb = 0; ddrb = 0; okLatch = 0xFF;
+    fbank = 0; osi = 0; kbinv = 0; inDx = 0; xbank = 0; spCol = 0; spRow = 0;
+    g.mode = 0; g.pal = gdef.slice(); orb = 0; ddrb = 0; okLatch = 0xFF;
     m.term.reset();
     m.rx.length = 0;
     cpu.reset();

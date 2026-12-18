@@ -45,6 +45,17 @@ cmd('DISK!"PU DIRED.BAS"');
 log(last(3));
 cmd('EXIT');
 }
+// GRDEMO.BAS (the 10CL025 graphics): a 1-track file, typed in and PU'd
+{
+cmd('SE A');
+cmd('MS 3A79 4278 GRDEMO.BAS');
+cmd('BA');
+cmd('NEW');
+for (const line of fs.readFileSync(__dirname + '/../../../basic/GRDEMO.BAS', 'latin1').split(/\r?\n/)) if (line.trim()) cmd(line);
+cmd('DISK!"PU GRDEMO.BAS"');
+log(last(3));
+cmd('EXIT');
+}
 cmd('DI A'); log(last(16));
 for (const d of 'CEF') { cmd('DI ' + d); log(last(12)); }
 fs.writeFileSync(__dirname + '/step2.img', S.saveImg(m));

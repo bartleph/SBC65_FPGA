@@ -13,7 +13,8 @@ What is different from the 10CL006 build:
 | SD card | SD module | the daughter board's MicroSD slot |
 | Reset | F10 | F10, or KEY0 on the core board |
 | LED | none | core board D1 lights while the SD card is selected |
-| Extension ROM | none | 8K more ROM at `$A000` while bank latch bit 3 is set (`$8000-$9FFF` of `ROM_FPGA48.bin`, `rom/XROM.S`) |
+| Extension ROM | none | 4K more ROM at `$D000` (over DOSX) while bank latch bit 3 is set (`$8000-$8FFF` of `ROM_FPGA48.bin`, `rom/XROM.S`) |
+| Graphics | none | 320 × 200 in 4 colours under the text (`$C0E0-$C0EF`, `rtl/gfx_plot.vhd`), BASIC's `!PLOT`, `!LINE`, `!CIRCLE` and so on |
 | Screen port | none | `$C0D0-$C0D7`: the CPU can read the screen and the cursor position |
 | BASIC editing | arrows edit the line being typed | also full-screen: Up/Down move the cursor around the screen, Return re-enters the line it is on |
 | CPU speed | `CPU_DIV` ≥ 10 (up to 5 MHz) | `CPU_DIV` ≥ 24 (up to ~2 MHz); 50 = 1 MHz as usual |
@@ -35,7 +36,7 @@ The screen understands the standard ANSI colour codes, `ESC [` *n* `m`, with any
 | 40-47 | background colour (the same order) |
 | 49 | black background |
 
-Clearing (`ESC [ J`, `ESC [ K`, form feed, scrolling) fills with the current background colour. Each screen cell has a byte of colour beside its character (4 more M9K blocks, 34 of 66 in use). OSI mode ignores the colours. The 10CL006 build ignores the colour codes (its terminal is built with `COLOUR => false`, and it has no room for the colour memory).
+Clearing (`ESC [ J`, `ESC [ K`, form feed, scrolling) fills with the current background colour. Each screen cell has a byte of colour beside its character (4 more M9K blocks; with the extension ROM and the graphics, 54 of 66 are in use). OSI mode ignores the colours. The 10CL006 build ignores the colour codes (its terminal is built with `COLOUR => false`, and it has no room for the colour memory).
 
 ## Building
 

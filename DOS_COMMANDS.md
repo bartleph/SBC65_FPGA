@@ -38,6 +38,25 @@ In the line editor (`EDIT 100` or `!100`) the line is shown with the cursor at t
 
 **Full-screen editing (10CL025 board).** In BASIC, Up or Down takes the cursor off the line you are typing: the arrow keys then move it anywhere on the screen, typing overwrites what is there, and Backspace or Delete rubs out to the left. Return takes the whole screen line the cursor is on as the line typed, so you can `LIST`, move up to a line, change it and press Return to store it (then carry on with the next line). ESC on its own gives up and enters nothing. On the 10CL006 board, Up and Down go to the start and end of the line instead.
 
+## Graphics in BASIC (10CL025 board)
+
+The 10CL025 build has a 320 × 200 graphics screen in 4 colours, shown double size under the text. BASIC drives it with these statements. Each starts with `!`, takes ordinary BASIC expressions (variables are fine) and can go anywhere in a line, e.g. `FOR I=0 TO 99:!PLOT I,I:NEXT`. X is 0-319 across, Y 0-199 down from the top; points off the screen are left out. `c` is a colour 0-3; leave it out to use the `!INK` colour.
+
+| Statement | What it does |
+|---|---|
+| `!GR [m]` | graphics on: `!GR` or `!GR 1` under the text, `!GR 2` graphics only, `!GR 0` off. Also sets `!INK 3`. |
+| `!CLG [c]` | clear the graphics to colour c (0) |
+| `!INK c` | the colour for what follows |
+| `!PAL n,a` | show colour n (0-3) as ANSI colour a (0-15: 0 black, 9 bright red, 11 bright yellow, 12 bright blue, 15 white ...). At power-up: 0 black, 1 bright red, 2 bright yellow, 3 white. |
+| `!PLOT x,y[,c]` | a point |
+| `!LINE x0,y0,x1,y1[,c]` | a line |
+| `!DRAW x,y[,c]` | a line from the last point |
+| `!BOX x0,y0,x1,y1[,c]` | a rectangle's outline |
+| `!RECT x0,y0,x1,y1[,c]` | a filled rectangle |
+| `!CIRCLE x,y,r[,c]` | a circle |
+
+Where the graphics are colour 0 the text's background shows; the text is always drawn on top (unless `!GR 2`). `LIST` shows the `!` as `EDIT` (`EDITPLOT 10,20`); it works the same if you re-enter such a line. `GRDEMO.BAS` on the simulator's drive A shows them all: `DISK!"LO GRDEMO.BAS"` then `RUN`. The hardware (`$C0E0-$C0EF`) is described in [README.md](README.md). On the 10CL006 board these are not there (`!PLOT` gives `ERR #7`).
+
 With BTOOLS loaded (`!MR BTOOLS`, see `btools/README.md`), BASIC also has `!NUM`, `!AUTO`, `!VARS`, `!XREF` and `!TRACE`. The DOS hands a command it doesn't know to a program in RAM that has put `BT65` and a `JMP` at `$BFF0`; otherwise it is `ERR #7` as before.
 
 ### HL formats
