@@ -30,6 +30,8 @@ architecture sim of tb_telnet is
   signal tn_valid  : std_logic;
   signal tn_data   : std_logic_vector(7 downto 0);
   signal tn_ack    : std_logic := '0';
+  signal tn_break  : std_logic;
+  signal breaks    : natural := 0;
   signal rx_dv  : std_logic := '0';
   signal rxd    : std_logic_vector(3 downto 0) := "0000";
   signal tx_en  : std_logic;
@@ -98,6 +100,7 @@ begin
               rd => rd, ra => ra, dout => dout,
               con_valid => con_valid, con_data => con_data,
               tn_valid => tn_valid, tn_data => tn_data, tn_ack => tn_ack,
+              tn_break => tn_break,
               rx_clk => eclk, rx_dv => rx_dv, rx_er => '0', rxd => rxd,
               tx_clk => eclk, tx_en => tx_en, txd => txd,
               mdc => mdc, mdio => mdio, phy_rst_n => phy_rst_n);
@@ -106,6 +109,7 @@ begin
   process (clk)
   begin
     if rising_edge(clk) then
+      if tn_break = '1' then breaks <= breaks + 1; end if;
       tn_ack <= '0';
       if tn_valid = '1' and tn_ack = '0' then
         tn_ack <= '1';
@@ -399,6 +403,17 @@ begin
     seq := seq + 22;
     wait for 2 us;
     check("a repeated segment is not typed twice", ok and u32(last, 42) = seq and typed = null);
+
+    check("typing (with $FF $FF) is no break", breaks = 0);
+
+    ---------------------------------------------------------- break
+    fb(54) := x"FF"; fb(55) := x"F3";              -- IAC BRK (Tera Term Alt+B)
+    tcp(50000, x"18", seq, sack, 2);
+    next_frame(200, ok);
+    seq := seq + 2;
+    wait for 2 us;
+    check("IAC BRK: one reset pulse, nothing typed", breaks = 1 and typed = null and
+          ok and u32(last, 42) = seq);
 
     ---------------------------------------------------------- resend
     say("XYZ");

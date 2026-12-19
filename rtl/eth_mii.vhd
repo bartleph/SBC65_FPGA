@@ -55,7 +55,10 @@
 --
 -- Telnet: one connection; a new one replaces it. The server says WILL
 -- ECHO and WILL SUPPRESS-GO-AHEAD (the SBC echoes what is typed itself),
--- drops the client's option talk, and turns CR LF / CR NUL into CR. Data
+-- drops the client's option talk, and turns CR LF / CR NUL into CR. A
+-- telnet BREAK (IAC BRK, Tera Term's Alt+B) pulses tn_break, which resets
+-- the CPU; the connection stays open, so the restart shows in the window.
+-- Data
 -- is sent from a 1K ring of console output, up to 512 bytes a segment,
 -- gathered for up to 2.6 ms; anything not acknowledged is sent again
 -- after 335 ms (20 times, then the connection is dropped). It receives
@@ -142,6 +145,8 @@ entity eth_mii is
     tn_valid  : out std_logic;                   -- a typed byte is waiting
     tn_data   : out std_logic_vector(7 downto 0);
     tn_ack    : in  std_logic;                   -- taken
+    tn_break  : out std_logic := '0';            -- telnet BREAK (Tera Term Alt+B):
+                                                 -- one clock, to reset the CPU
     -- PHY
     rx_clk  : in  std_logic;
     rx_dv   : in  std_logic;
@@ -608,6 +613,7 @@ begin
       stolen <= cs;
       ring_we <= '0';
       in_we <= '0';
+      tn_break <= '0';
       if tw_req = '1' and cpu_we = '0' then
         tw_req <= '0';                       -- the write went in
       end if;
@@ -912,6 +918,8 @@ begin
               when F_IAC =>
                 if pb = x"FF" then
                   push := true; tf <= F_NORM;
+                elsif pb = x"F3" then          -- BREAK: reset the computer
+                  tn_break <= '1'; tf <= F_NORM;
                 elsif pb = x"FA" then
                   tf <= F_SB;
                 elsif pb = x"FB" or pb = x"FC" or pb = x"FD" or pb = x"FE" then

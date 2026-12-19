@@ -74,6 +74,7 @@ What you get:
 - The USB serial port, the PS/2 keyboard and the VGA screen go on working at the same time.
 - One connection at a time: a new one replaces the old one.
 - A reset (F10) doesn't drop the connection.
+- **Alt+B** in Tera Term (**Control > Send break**) resets the SBC. It works over telnet and over the USB serial port, and you see it start again in the same window. Over USB it is the serial line held low for 20 ms; ordinary typing never does that.
 
 The hardware also answers ARP and ping for its address by itself, so `ping 192.168.0.65` works with no program loaded.
 

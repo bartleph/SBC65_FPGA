@@ -15,7 +15,9 @@
 --   Console    the daughter board's CP2102 USB serial port.
 --   SD card    the daughter board's MicroSD slot (same VIA port B bits).
 --   Keyboard   PS/2 and the DS3231 clock on the PMOD socket J11.
---   Reset      F10, or the core board's KEY0 button.
+--   Reset      F10, the core board's KEY0 button, or a break from Tera Term
+--              (Alt+B): over telnet (IAC BRK) or on the USB serial line
+--              (held low for 20 ms).
 --   LED        core board D1 lights while the SD card is selected. The
 --              daughter board's LEDs, keys and 7-segment display are not
 --              used (their pins are left as inputs, so they stay dark).
@@ -162,7 +164,10 @@ architecture rtl of sbc65_c25_top is
 
   -- Ethernet $C0F0-$C0FF (eth_mii.vhd)
   signal e_wr, e_rd, e_cs : std_logic;
-  signal tn_valid, tn_ack : std_logic;
+  signal tn_valid, tn_ack, tn_break : std_logic;
+  signal ser_s     : std_logic_vector(2 downto 0) := "111";
+  signal ser_low   : unsigned(21 downto 0) := (others => '0');
+  signal ser_break : std_logic := '0';
   signal tn_data   : std_logic_vector(7 downto 0);
   signal ext_valid, ext_ack : std_logic;
   signal ext_kb    : std_logic := '0';
@@ -246,13 +251,32 @@ begin
     end if;
   end process;
 
+  -- a break on the USB serial line (Tera Term Alt+B): the line held low
+  -- for 20 ms resets once (a line that stays low resets only once)
+  process (clk50)
+  begin
+    if rising_edge(clk50) then
+      ser_s <= ser_s(1 downto 0) & uart_rxd;
+      ser_break <= '0';
+      if ser_s(2) = '1' then
+        ser_low <= (others => '0');
+      elsif ser_low /= 1_000_000 then
+        ser_low <= ser_low + 1;
+        if ser_low = 999_999 then
+          ser_break <= '1';
+        end if;
+      end if;
+    end if;
+  end process;
+
   ---------------------------------------------------------------- reset
   process (clk50)
   begin
     if rising_edge(clk50) then
       -- ~21 ms reset at power-on, and again whenever F10 or KEY0 is
-      -- pressed; never before the SDRAM is ready
-      if kb_reset = '1' or key_reset = '1' or sd_ready = '0' then
+      -- pressed or Tera Term sends a break; never before the SDRAM is ready
+      if kb_reset = '1' or key_reset = '1' or tn_break = '1' or
+         ser_break = '1' or sd_ready = '0' then
         por_cnt <= (others => '0');
         rst     <= '1';
       elsif por_cnt /= (por_cnt'range => '1') then
@@ -626,6 +650,7 @@ begin
               din => cpu_do, rd => e_rd, ra => a_l(3 downto 0), dout => e_q,
               con_valid => tap_valid, con_data => tap_data,
               tn_valid => tn_valid, tn_data => tn_data, tn_ack => tn_ack,
+              tn_break => tn_break,
               rx_clk => eth_rx_clk, rx_dv => eth_rx_dv, rx_er => eth_rx_er,
               rxd => eth_rxd, tx_clk => eth_tx_clk, tx_en => eth_tx_en,
               txd => eth_txd, mdc => eth_mdc, mdio => eth_mdio,
