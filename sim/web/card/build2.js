@@ -33,6 +33,7 @@ save('C', 'games/invaders/INVADERS.HEX', '4000 49FF', 'INVADERS.MC');
 save('E', 'asm65/ASM65.HEX', '3B00 86DF', 'ASM65.APP');
 save('E', 'bug65/BUG65.HEX', 'A000 AFFF', 'BUG65');
 save('A', 'btools/BTOOLS.HEX', 'B000 BDFF', 'BTOOLS');
+save('A', 'net65/NET65.HEX', '3B00 45FF', 'NET65');
 save('F', 'adv65/ADV65.HEX', '3B00 6FFF', 'ADV65');
 // DIRED.BAS: make a 5-track file, then type the program into BASIC and PU it
 if (DIRED) {

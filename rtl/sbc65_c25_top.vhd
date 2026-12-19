@@ -19,9 +19,11 @@
 --   LED        core board D1 lights while the SD card is selected. The
 --              daughter board's LEDs, keys and 7-segment display are not
 --              used (their pins are left as inputs, so they stay dark).
+--   Ethernet   the daughter board's RTL8211EG, 10/100 Mbit/s, at
+--              $C0F0-$C0FF (eth_mii.vhd).
 --
 -- M9K use: 28 ROM (3 x 8K + 4K) + 4 screen + 4 colour + 2 character set
---          + 16 graphics = 54 of 66.
+--          + 16 graphics + 6 Ethernet = 60 of 66.
 --
 -- CPU core: cpu65c02_true_cycle by Jens Gutschmidt (OpenCores, GPL v3),
 -- compiled into VHDL library "r65c02_tc".
@@ -74,7 +76,20 @@ entity sbc65_c25_top is
     sd_cd     : in    std_logic;     -- PB6  (card detect)
     -- DS3231 clock module (I2C, open-drain)
     i2c_scl   : inout std_logic;
-    i2c_sda   : inout std_logic
+    i2c_sda   : inout std_logic;
+    -- Ethernet PHY RTL8211EG (MII: the low four data bits only)
+    eth_rx_clk : in    std_logic;
+    eth_rx_dv  : in    std_logic;
+    eth_rx_er  : in    std_logic;
+    eth_rxd    : in    std_logic_vector(3 downto 0);
+    eth_tx_clk : in    std_logic;
+    eth_tx_en  : out   std_logic;
+    eth_tx_er  : out   std_logic;
+    eth_txd    : out   std_logic_vector(3 downto 0);
+    eth_gtx_clk: out   std_logic;
+    eth_mdc    : out   std_logic;
+    eth_mdio   : inout std_logic;
+    eth_rst_n  : out   std_logic
   );
 end entity;
 
@@ -114,7 +129,7 @@ architecture rtl of sbc65_c25_top is
 
   -- selects
   type sel_t is (S_SRAM, S_ACIA, S_BANK, S_VIA, S_ROMA, S_ROMX, S_ROMC, S_ROMD, S_ROME,
-                 S_VID, S_KBD, S_I2C, S_RDSK, S_SCRP, S_GFX, S_NONE);
+                 S_VID, S_KBD, S_I2C, S_RDSK, S_SCRP, S_GFX, S_ETH, S_NONE);
   signal fbank : std_logic := '0';          -- 1: Forth ROM at $A000-$BFFF
   signal xbank : std_logic := '0';          -- 1: extension ROM at $A000-$BFFF
   signal osi   : std_logic := '0';          -- 1: OSI mode
@@ -141,6 +156,10 @@ architecture rtl of sbc65_c25_top is
   signal gw_q      : std_logic_vector(7 downto 0);
   signal gv_addr   : std_logic_vector(13 downto 0);
   signal gv_q      : std_logic_vector(7 downto 0);
+
+  -- Ethernet $C0F0-$C0FF (eth_mii.vhd)
+  signal e_wr, e_rd : std_logic;
+  signal e_q       : std_logic_vector(7 downto 0);
 
   -- SDRAM interface
   signal sr_a      : std_logic_vector(20 downto 0);
@@ -300,6 +319,7 @@ begin
          S_RDSK when cpu_a(15 downto 4) = x"C0C" else
          S_SCRP when cpu_a(15 downto 4) = x"C0D" else
          S_GFX  when cpu_a(15 downto 4) = x"C0E" else
+         S_ETH  when cpu_a(15 downto 4) = x"C0F" else
          S_ROMC when cpu_a(15 downto 12) = "1100" and cpu_a(11 downto 8) /= "0000" else
          S_ROMD when cpu_a(15 downto 12) = "1101" else
          S_ROME when cpu_a(15 downto 13) = "111"  else
@@ -569,6 +589,22 @@ begin
               we_a => attr_we, addr_a => t_addr, din_a => t_attr, dout_a => open,
               addr_b => vdu_addr, dout_b => attr_q);
 
+  ---------------------------------------------------------------- Ethernet
+  -- writes at the strobe; reads (and the data port's step) one clock
+  -- later, when the read mux takes the byte
+  e_wr <= '1' when bus_stb = '1' and sel = S_ETH and cpu_wr = '1' else '0';
+  e_rd <= '1' when bus_stb_d = '1' and sel_l = S_ETH and cpu_wr = '0' else '0';
+  eth_tx_er   <= '0';
+  eth_gtx_clk <= '0';
+
+  u_eth : entity work.eth_mii
+    port map (clk => clk50, rst => rst, wr => e_wr, a => cpu_a(3 downto 0),
+              din => cpu_do, rd => e_rd, ra => a_l(3 downto 0), dout => e_q,
+              rx_clk => eth_rx_clk, rx_dv => eth_rx_dv, rx_er => eth_rx_er,
+              rxd => eth_rxd, tx_clk => eth_tx_clk, tx_en => eth_tx_en,
+              txd => eth_txd, mdc => eth_mdc, mdio => eth_mdio,
+              phy_rst_n => eth_rst_n);
+
   ---------------------------------------------------------------- VDU
   cur_on <= not osi;
 
@@ -650,6 +686,7 @@ begin
           when S_SRAM => cpu_di <= sr_q;
           when S_BANK => cpu_di <= "1111" & xbank & kbinv & osi & fbank;
           when S_GFX  => cpu_di <= g_q;
+          when S_ETH  => cpu_di <= e_q;
           when S_SCRP =>
             case a_l(3 downto 0) is
               when x"0"   => cpu_di <= '0' & std_logic_vector(t_col);   -- cursor column

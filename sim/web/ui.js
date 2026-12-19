@@ -11,6 +11,7 @@
   const rom = await gunzip(unb64(ROM_GZ));
   const font = await gunzip(unb64(FONT_GZ));
   const m = new SBCMachine(rom);
+  m.eth.host();          // a pretend PC at 192.168.0.1 for NET65's ping
   window.sbc = m;
 
   // ------------------------------------------------------------ the card

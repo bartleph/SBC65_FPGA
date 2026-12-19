@@ -65,7 +65,11 @@ begin
               dram_udqm => dudqm, dram_dq => ddq,
               sd_cs => sd_cs, sd_clk => sd_clk, sd_mosi => sd_mosi,
               sd_miso => sd_miso, sd_cd => sd_cd,
-              i2c_scl => scl, i2c_sda => sda);
+              i2c_scl => scl, i2c_sda => sda,
+              eth_rx_clk => '0', eth_rx_dv => '0', eth_rx_er => '0',
+              eth_rxd => "0000", eth_tx_clk => '0', eth_tx_en => open,
+              eth_tx_er => open, eth_txd => open, eth_gtx_clk => open,
+              eth_mdc => open, eth_mdio => open, eth_rst_n => open);
 
   -- the DS3231: pull-ups and a simple I2C slave at address $68
   scl <= 'H';

@@ -43,7 +43,8 @@ begin
   u_vdu : entity work.vdu_vga
     port map (clk => clk, scr_addr => vdu_addr, scr_q => vdu_q, attr_q => attr_q,
               top_row => t_top, cur_row => t_row, cur_col => t_col, cur_on => '1',
-              osi => '0', colour => "00", hsync_n => hs, vsync_n => vs,
+              osi => '0', colour => "00", gfx_addr => open, gfx_q => x"00",
+              gmode => "00", gpal => x"0000", hsync_n => hs, vsync_n => vs,
               red => r, green => g, blue => b);
 
   stim : process
