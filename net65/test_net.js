@@ -72,6 +72,7 @@ type('\r');
 run(5e6);
 check('shows IP and MAC', /IP ADDRESS 192\.168\.0\.65, MAC ADDRESS 02:65:02:00:00:41/.test(out));
 check('MAC register set from the IP', m.eth.mac[5] === 65);
+check('default address taken from the hardware', m.eth.ip.join('.') === '192.168.0.65');
 check('link report', /PHY 1: LINK UP, 100 MBIT\/S FULL DUPLEX/.test(out));
 check('menu', /P PING/.test(out));
 
@@ -152,10 +153,13 @@ type('300.1.1.1\r'); run(3e6);
 check('I: 300.1.1.1 refused', /FOUR NUMBERS/.test(out));
 type('10.0.0.5\r'); run(3e6);
 check('I: 10.0.0.5 taken', /IP ADDRESS 10\.0\.0\.5, MAC ADDRESS 02:65:02:00:00:05/.test(out));
+check('I: the hardware has the new address (for telnet)', m.eth.ip.join('.') === '10.0.0.5');
+check('while running: frames to the CPU, it answers ARP and ping', m.eth.cpuRx === 1 && m.eth.cpuArp === 1);
 
 // Q
 type('Q'); run(2e6);
 check('Q returns', m.cpu.stopped && m.cpu.pc >= 0x0300 && m.cpu.pc <= 0x0302);
+check('Q: the hardware answers again', m.eth.cpuRx === 0 && m.eth.cpuArp === 0);
 
 console.log(fails ? `${fails} FAILED` : 'ALL NET65 TESTS PASSED');
 process.exit(fails ? 1 : 0);

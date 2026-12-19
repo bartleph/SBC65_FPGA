@@ -10,7 +10,7 @@ import struct
 import sys
 import zlib
 
-ME = bytes([0x02, 0x65, 0x02, 0x00, 0x00, 0x01])     # the MAC's default address
+ME = bytes([0x02, 0x65, 0x02, 0x00, 0x00, 0x41])     # the MAC's default address
 
 
 def frame(dst, payload, good=True):

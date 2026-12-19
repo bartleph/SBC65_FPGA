@@ -1,4 +1,5 @@
 -- tb_eth.vhd - testbench for eth_mii.vhd
+--   (the frames go to the CPU: $C0FF bit 1 is set first)
 --   1. sends a short frame (padded to 60) and writes what went out on the
 --      wire to tx_out.txt (tb_eth.py checks its checksum with zlib);
 --      the wire is looped back, so the frame (a broadcast) also arrives
@@ -17,7 +18,7 @@ end entity;
 architecture sim of tb_eth is
   signal clk    : std_logic := '0';
   signal eclk   : std_logic := '0';
-  signal wr, rd : std_logic := '0';
+  signal cs, wr, rd : std_logic := '0';
   signal a, ra  : std_logic_vector(3 downto 0) := x"0";
   signal din    : std_logic_vector(7 downto 0) := x"00";
   signal dout   : std_logic_vector(7 downto 0);
@@ -50,8 +51,10 @@ begin
 
   dut : entity work.eth_mii
     generic map (RST_BITS => 4, WAIT_BITS => 6, MDC_BITS => 1)
-    port map (clk => clk, rst => '0', wr => wr, a => a, din => din,
+    port map (clk => clk, rst => '0', cs => cs, wr => wr, a => a, din => din,
               rd => rd, ra => ra, dout => dout,
+              con_valid => '0', con_data => x"00", tn_valid => open,
+              tn_data => open, tn_ack => '0',
               rx_clk => eclk, rx_dv => rx_dv, rx_er => rx_er, rxd => rxd,
               tx_clk => eclk, tx_en => tx_en, txd => txd,
               mdc => mdc, mdio => mdio, phy_rst_n => phy_rst_n);
@@ -119,18 +122,20 @@ begin
     begin
       wait until rising_edge(clk);
       a <= std_logic_vector(to_unsigned(r, 4)); din <= std_logic_vector(to_unsigned(d, 8));
-      wr <= '1';
+      wr <= '1'; cs <= '1';
       wait until rising_edge(clk);
-      wr <= '0';
+      wr <= '0'; cs <= '0';
     end procedure;
 
     procedure rreg (r : integer; d : out std_logic_vector(7 downto 0)) is
     begin
       wait until rising_edge(clk);
-      ra <= std_logic_vector(to_unsigned(r, 4));
+      ra <= std_logic_vector(to_unsigned(r, 4)); cs <= '1';
       wait until rising_edge(clk);
+      cs <= '0';
       rd <= '1';
-      d := dout;                 -- taken at the same edge as the side effects
+      wait for 5 ns;             -- (as the top level: the data is taken at
+      d := dout;                 --  the end of this clock, with the side effects)
       wait until rising_edge(clk);
       rd <= '0';
     end procedure;
@@ -181,6 +186,7 @@ begin
       end loop;
       wait until rising_edge(eclk); inj_dv <= '0';
       for i in 1 to 30 loop wait until rising_edge(eclk); end loop;
+      wait for 10 us;                          -- (the engine looks at it first)
     end procedure;
 
   begin
@@ -188,12 +194,13 @@ begin
     -- MAC address readback and ID
     rreg(15, v); check("ID $45", v = x"45");
     rreg(9, v);  check("MAC byte 0 = 02", v = x"02");
+    wreg(15, 2);                                 -- frames to the CPU, please
 
     ---------------------------------------------------------- 1. send
     -- frame: broadcast, src 02:65:02:00:00:01, type 0800, 6 bytes payload
     wreg(1, 0); wreg(2, 16#80#);
     for i in 0 to 5 loop fb(i) := x"FF"; end loop;
-    fb(6) := x"02"; fb(7) := x"65"; fb(8) := x"02"; fb(9) := x"00"; fb(10) := x"00"; fb(11) := x"01";
+    fb(6) := x"02"; fb(7) := x"65"; fb(8) := x"02"; fb(9) := x"00"; fb(10) := x"00"; fb(11) := x"41";
     fb(12) := x"08"; fb(13) := x"00";
     for i in 14 to 19 loop fb(i) := std_logic_vector(to_unsigned(i * 7, 8)); end loop;
     for i in 20 to 59 loop fb(i) := x"00"; end loop;
