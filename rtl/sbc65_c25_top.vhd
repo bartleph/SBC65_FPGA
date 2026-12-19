@@ -20,10 +20,13 @@
 --              daughter board's LEDs, keys and 7-segment display are not
 --              used (their pins are left as inputs, so they stay dark).
 --   Ethernet   the daughter board's RTL8211EG, 10/100 Mbit/s, at
---              $C0F0-$C0FF (eth_mii.vhd).
+--              $C0F0-$C0FF (eth_mii.vhd), with a telnet server in hardware:
+--              the console also goes over the network (port 23).
+
 --
 -- M9K use: 28 ROM (3 x 8K + 4K) + 4 screen + 4 colour + 2 character set
---          + 16 graphics + 6 Ethernet = 60 of 66.
+--          + 16 graphics + 7 Ethernet (eth_mii.vhd) = 65 of 66 (as Quartus
+--          counts them).
 --
 -- CPU core: cpu65c02_true_cycle by Jens Gutschmidt (OpenCores, GPL v3),
 -- compiled into VHDL library "r65c02_tc".
@@ -158,7 +161,12 @@ architecture rtl of sbc65_c25_top is
   signal gv_q      : std_logic_vector(7 downto 0);
 
   -- Ethernet $C0F0-$C0FF (eth_mii.vhd)
-  signal e_wr, e_rd : std_logic;
+  signal e_wr, e_rd, e_cs : std_logic;
+  signal tn_valid, tn_ack : std_logic;
+  signal tn_data   : std_logic_vector(7 downto 0);
+  signal ext_valid, ext_ack : std_logic;
+  signal ext_kb    : std_logic := '0';
+  signal ext_data  : std_logic_vector(7 downto 0);
   signal e_q       : std_logic_vector(7 downto 0);
 
   -- SDRAM interface
@@ -479,6 +487,20 @@ begin
   end process;
 
   ---------------------------------------------------------------- ACIA
+  -- its second input: the PS/2 keyboard, or else what is typed over telnet.
+  -- The ACIA acknowledges one clock after it takes the byte, so the
+  -- acknowledgement goes to the source it was taken from then.
+  ext_valid <= kb_valid or tn_valid;
+  ext_data  <= kb_data when kb_valid = '1' else tn_data;
+  kb_ack    <= ext_ack and ext_kb;
+  tn_ack    <= ext_ack and not ext_kb;
+  process (clk50)
+  begin
+    if rising_edge(clk50) then
+      ext_kb <= kb_valid;
+    end if;
+  end process;
+
   u_acia : entity work.acia6850
     generic map (CLK_HZ => CLK_HZ, BAUD => BAUD)
     port map (
@@ -492,9 +514,9 @@ begin
       irq_n  => cpu_irq_n,
       txd    => uart_txd,
       rxd    => uart_rxd,
-      ext_valid => kb_valid,
-      ext_data  => kb_data,
-      ext_ack   => kb_ack,
+      ext_valid => ext_valid,
+      ext_data  => ext_data,
+      ext_ack   => ext_ack,
       tap_valid => tap_valid,
       tap_data  => tap_data
     );
@@ -597,9 +619,13 @@ begin
   eth_tx_er   <= '0';
   eth_gtx_clk <= '0';
 
+  e_cs <= '1' when bus_stb = '1' and sel = S_ETH else '0';
+
   u_eth : entity work.eth_mii
-    port map (clk => clk50, rst => rst, wr => e_wr, a => cpu_a(3 downto 0),
+    port map (clk => clk50, rst => rst, cs => e_cs, wr => e_wr, a => cpu_a(3 downto 0),
               din => cpu_do, rd => e_rd, ra => a_l(3 downto 0), dout => e_q,
+              con_valid => tap_valid, con_data => tap_data,
+              tn_valid => tn_valid, tn_data => tn_data, tn_ack => tn_ack,
               rx_clk => eth_rx_clk, rx_dv => eth_rx_dv, rx_er => eth_rx_er,
               rxd => eth_rxd, tx_clk => eth_tx_clk, tx_en => eth_tx_en,
               txd => eth_txd, mdc => eth_mdc, mdio => eth_mdio,

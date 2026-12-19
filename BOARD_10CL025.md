@@ -17,7 +17,7 @@ What is different from the 10CL006 build:
 | Graphics | none | 320 × 200 in 4 colours under the text (`$C0E0-$C0EF`, `rtl/gfx_plot.vhd`), BASIC's `!PLOT`, `!LINE`, `!CIRCLE` and so on |
 | Screen port | none | `$C0D0-$C0D7`: the CPU can read the screen and the cursor position |
 | BASIC editing | arrows edit the line being typed | also full-screen: Up/Down move the cursor around the screen, Return re-enters the line it is on |
-| Ethernet | none | the daughter board's socket at 10/100 Mbit/s, `$C0F0-$C0FF` (`rtl/eth_mii.vhd`); `net65/NET65` answers and sends ping |
+| Ethernet | none | the daughter board's socket at 10/100 Mbit/s, `$C0F0-$C0FF` (`rtl/eth_mii.vhd`), with a telnet server: Tera Term can be the console over the network; `net65/NET65` pings |
 | CPU speed | `CPU_DIV` ≥ 10 (up to 5 MHz) | `CPU_DIV` ≥ 24 (up to ~2 MHz); 50 = 1 MHz as usual |
 
 The text screen on VGA is 80 × 32 in 8 × 15 cells (the font's lines are shown twice), filling the 640 × 480 picture. OSI mode is 64 × 32, centred.
@@ -37,7 +37,7 @@ The screen understands the standard ANSI colour codes, `ESC [` *n* `m`, with any
 | 40-47 | background colour (the same order) |
 | 49 | black background |
 
-Clearing (`ESC [ J`, `ESC [ K`, form feed, scrolling) fills with the current background colour. Each screen cell has a byte of colour beside its character (4 more M9K blocks; with the extension ROM, the graphics and Ethernet, 60 of 66 are in use). OSI mode ignores the colours. The 10CL006 build ignores the colour codes (its terminal is built with `COLOUR => false`, and it has no room for the colour memory).
+Clearing (`ESC [ J`, `ESC [ K`, form feed, scrolling) fills with the current background colour. Each screen cell has a byte of colour beside its character (4 more M9K blocks; with the extension ROM, the graphics and Ethernet, 65 of 66 are in use). OSI mode ignores the colours. The 10CL006 build ignores the colour codes (its terminal is built with `COLOUR => false`, and it has no room for the colour memory).
 
 ## Building
 
@@ -59,6 +59,38 @@ The daughter board's RTL8211EG chip drives the Ethernet socket. The FPGA talks t
 - then tells it over MDIO not to offer 1000 Mbit/s.
 
 The CPU reads and writes whole frames at `$C0F0-$C0FF`. The hardware adds and checks the checksums and keeps only this machine's frames. The registers are described in `net65/README.md`, with the NET65 program that uses them.
+
+### Telnet: the console over the network
+
+The FPGA itself is a telnet server, so Tera Term can be the SBC's console over the network, with no cable and nothing loaded. It works from the moment the FPGA starts.
+
+In Tera Term:
+1. **File > New connection**.
+2. Choose **TCP/IP**, type the SBC's address in **Host** (192.168.0.65 unless you've changed it), and choose **Telnet** (port 23).
+
+What you get:
+- Everything the SBC sends to its serial port also goes to the telnet window: the DOS, BASIC, WP65 and every other program.
+- What you type there arrives as if typed on the keyboard.
+- The USB serial port, the PS/2 keyboard and the VGA screen go on working at the same time.
+- One connection at a time: a new one replaces the old one.
+- A reset (F10) doesn't drop the connection.
+
+The hardware also answers ARP and ping for its address by itself, so `ping 192.168.0.65` works with no program loaded.
+
+How it works (`eth_mii.vhd`):
+- The engine looks at every frame before the CPU does. It answers ARP and ping, and handles TCP port 23.
+- It passes other frames to the CPU only while a program has asked for them (`$C0FF` bit 1, as NET65 does). Otherwise they are dropped, so network chatter can't fill the receive slots.
+- Output is kept in a 1K buffer until the PC acknowledges it, and sent again if it isn't acknowledged.
+- Typed bytes go through a 64-byte queue into the ACIA, beside the keyboard.
+- The server asks the PC not to echo locally (the SBC echoes what you type itself). It drops the PC's option talk, and turns RETURN (CR LF or CR NUL) into CR.
+
+**Changing the address.** It is 192.168.0.65 when the FPGA starts. NET65's `I` command changes it, or from BASIC (here 192.168.1.50):
+
+```
+POKE 49407,128:POKE 49401,192:POKE 49402,168:POKE 49403,1:POKE 49404,50:POKE 49407,0
+```
+
+`49407` is `$C0FF`: 128 selects the address page, 0 puts it back. `49401`-`49404` are the four numbers. The address is forgotten when the power goes off.
 
 **PMOD J11** (the keyboard and the clock):
 
@@ -123,5 +155,7 @@ The daughter board's other parts are not used and their pins are left as inputs:
 - `tb_sdram`: the controller on its own against `sim/sdram_model.vhd` (which checks the SDRAM's timing rules, the start-up sequence and the refresh rate, and gives `X` if data is read at the wrong moment): 6000 random reads and writes at 1 MHz and at 2 MHz, compared with a copy of the memory.
 - `tb_colour`: the terminal and the VGA screen on their own, with text in all the colours; one frame saved as `colour.ppm`.
 - `tb_eth` (with `tb_eth.py`): the Ethernet port on its own, its wire looped back: a frame sent and received, checked against Python's zlib CRC-32; frames with a bad checksum or for another machine dropped; both slots full; the MDIO set-up writes.
+- `tb_telnet` (with `tb_telnet.py`): the telnet engine, with the testbench as the PC sending real TCP segments: ARP and ping answered by the hardware, frames for the CPU held back until it asks, connect, the telnet options, console output sent, typed data with option talk and CR LF, a repeated segment, data sent again when not acknowledged, a reset for a stray segment, closing, and a new connection. `tb_telnet.py` checks every frame's checksums separately.
+- `tb_c25_telnet` (`sim/run_c25_net.sh`): the whole computer at the DOS prompt, pinged and then driven over telnet: a DOS command typed in the telnet window, its echo and answer coming back.
 - `tb_c25_net` (`sim/run_c25_net.sh`, about 30 minutes): the whole computer loading NET65 from the card and answering ARP and two pings from a pretend PHY; `net_sys.py` checks the replies.
 - `tb_c25`: the whole computer with the real ROM, the SD card model and the SDRAM model: the DOS session of `run_ramdisk.sh` (RAM disk), a fill and dump of main RAM, the VGA sync timing, and one VGA frame saved as `vga.pgm`.

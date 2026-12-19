@@ -6,7 +6,9 @@
 ; RUN:    HL (NET65.HEX), GO 3B00.   SAVE: MS 3B00 46FF NET65
 ;
 ; IT ANSWERS ARP ("WHO HAS THIS IP ADDRESS?") AND PING FROM ANY OTHER
-; MACHINE ON THE NETWORK, AND CAN PING ONE ITSELF:
+; MACHINE ON THE NETWORK, AND CAN PING ONE ITSELF.  (WITHOUT NET65 THE
+; HARDWARE ANSWERS THEM; WHILE IT RUNS, IT DOES, TO SAY WHO PINGED.)
+; THE IP ADDRESS IS THE HARDWARE'S, SHARED WITH ITS TELNET SERVER:
 ;   P  PING AN ADDRESS (4 TIMES)     I  CHANGE THIS MACHINE'S ADDRESS
 ;   L  LINK STATE (FROM THE PHY)     Q  BACK TO THE DOS
 ; WHILE IT WAITS FOR A KEY IT KEEPS ANSWERING, AND SAYS WHO PINGED IT.
@@ -28,8 +30,11 @@ ERXH    = $C0F5
 ETXL    = $C0F6             ; LENGTH TO SEND
 ETXH    = $C0F7
 EMDIO   = $C0F8             ; B0 MDC, B1 OUT, B2 DRIVE; R: B4 IN
-EMAC    = $C0F9             ; 6 BYTES
-EID     = $C0FF             ; $45
+EMAC    = $C0F9             ; 6 BYTES (PAGE 0); PAGE 1: THE IP ADDRESS
+EID     = $C0FF             ; R: $45.  W: B1 FRAMES TO US, B2 WE ANSWER
+                            ; ARP AND PING, B7 PAGE 1
+ECTL    = EID
+CTL_ON  = $06               ; WHILE NET65 RUNS (TELNET STAYS IN HARDWARE)
 
 RXB     = $4800
 TXB     = $4E00
@@ -91,11 +96,15 @@ START:  tsx
 @hw:    lda #<M_TITLE
         ldy #>M_TITLE
         jsr PRS
-        ldx #3                  ; DEFAULT ADDRESS 192.168.0.65
-@d:     lda DEFIP,x
+        lda #CTL_ON|$80         ; THE ADDRESS THE HARDWARE HAS
+        sta ECTL
+        ldx #3
+@d:     lda EMAC,x
         sta MYIP,x
         dex
         bpl @d
+        lda #CTL_ON             ; FRAMES TO US; WE ANSWER ARP AND PING
+        sta ECTL
         jsr SETMAC
         jsr ASKIP
         jsr SHOWME
@@ -124,7 +133,8 @@ MENU:   lda #<M_MENU
 @l:     jsr LINK
         bra MENU
 
-QUIT:   jsr CRLF
+QUIT:   stz ECTL                ; THE HARDWARE ANSWERS AGAIN
+        jsr CRLF
         ldx #ZPSIZE-1
 @z:     lda ZPSAVE,x
         sta ZPBASE,x
@@ -134,11 +144,18 @@ QUIT:   jsr CRLF
         txs
         rts
 
-DEFIP:  .byte 192,168,0,65
-
-; THE MAC ADDRESS: 02:65:02:00:00 AND THE LAST BYTE OF THE IP ADDRESS,
-; SO TWO SBCS ON ONE NETWORK DIFFER
-SETMAC: lda MYIP+3
+; THE IP ADDRESS TO THE HARDWARE, AND THE MAC ADDRESS: 02:65:02:00:00
+; AND THE LAST BYTE OF THE IP ADDRESS, SO TWO SBCS ON ONE NETWORK DIFFER
+SETMAC: lda #CTL_ON|$80
+        sta ECTL
+        ldx #3
+@i:     lda MYIP,x
+        sta EMAC,x
+        dex
+        bpl @i
+        lda #CTL_ON
+        sta ECTL
+        lda MYIP+3
         sta EMAC+5
         ldx #5
 @m:     lda EMAC,x

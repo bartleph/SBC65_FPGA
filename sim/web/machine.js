@@ -111,26 +111,31 @@ const CARD = {
 // ---------------------------------------------------------------- Ethernet
 // The 10CL025 build's Ethernet port at $C0F0-$C0FF (rtl/eth_mii.vhd), at the
 // register level: two received-frame slots, a send buffer, the MAC address
-// filter, and the RTL8211EG on MDIO (PHY address 1, link up at 100 Mbit/s).
+// filter, the IP address page, and the RTL8211EG on MDIO (PHY address 1,
+// link up at 100 Mbit/s). Frames reach the CPU only while $C0FF bit 1 is
+// set, as in the hardware. The hardware's telnet server (and its own
+// answers to ARP and ping) are not modelled: there is no network here.
 // What the SBC sends goes to eth.onSend(frame); eth.receive(frame) delivers
 // a frame (without its checksum) as if it came off the wire. eth.host()
 // adds a pretend PC at 192.168.0.1 that answers ARP and ping.
 function EthPort() {
   const e = this;
-  e.mac = [0x02, 0x65, 0x02, 0x00, 0x00, 0x01];
-  e.promisc = 0;
+  e.mac = [0x02, 0x65, 0x02, 0x00, 0x00, 0x41];
+  e.ip = [192, 168, 0, 65];
+  e.promisc = 0; e.cpuRx = 0; e.cpuArp = 0; e.page = 0;
   e.rxq = [];                     // received frames waiting (2 slots)
   e.lost = 0;
   e.txbuf = new Uint8Array(2048);
   e.txLen = 0;
   e.onSend = () => {};
   let ptr = 0, ptrTx = 0, md = 0, rst = 0;
-  e.reset = () => { e.rxq.length = 0; e.lost = 0; ptr = 0; ptrTx = 0; md = 0; rst = 0; e.promisc = 0; };
+  e.reset = () => { e.rxq.length = 0; e.lost = 0; ptr = 0; ptrTx = 0; md = 0; rst = 0; e.promisc = 0; e.cpuRx = 0; e.cpuArp = 0; e.page = 0; };
   e.receive = f => {
     if (f.length < 60) { const g = new Uint8Array(60); g.set(f); f = g; }
     const bc = f.slice(0, 6).every(x => x === 0xFF);
     const me = e.mac.every((x, i) => f[i] === x);
     if (!bc && !me && !e.promisc) return false;
+    if (!e.cpuRx) return false;
     if (e.rxq.length >= 2) { e.lost = 1; return false; }
     e.rxq.push(Uint8Array.from(f.slice(0, 2048)));
     return true;
@@ -190,7 +195,10 @@ function EthPort() {
         return (pin << 4) | (rst << 3) | md;
       }
       case 15: return 0x45;
-      default: return e.mac[r - 9];
+      default:
+        if (!e.page) return e.mac[r - 9];
+        if (r <= 12) return e.ip[r - 9];
+        return r === 13 ? 0 : 0;               // no telnet connection here
     }
   };
   e.write = (r, v) => {
@@ -216,8 +224,10 @@ function EthPort() {
         mdc = nm;
         break;
       }
-      case 15: e.promisc = v & 1; break;
-      default: e.mac[r - 9] = v;
+      case 15: e.promisc = v & 1; e.cpuRx = (v >> 1) & 1; e.cpuArp = (v >> 2) & 1; e.page = v >> 7; break;
+      default:
+        if (!e.page) e.mac[r - 9] = v;
+        else if (r <= 12) e.ip[r - 9] = v;
     }
   };
   // ---- a pretend PC at 192.168.0.1 (02:00:00:00:00:01): answers ARP and ping
