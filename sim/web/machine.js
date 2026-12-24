@@ -224,7 +224,9 @@ function EthPort() {
         mdc = nm;
         break;
       }
-      case 15: e.promisc = v & 1; e.cpuRx = (v >> 1) & 1; e.cpuArp = (v >> 2) & 1; e.page = v >> 7; break;
+      case 15: e.promisc = v & 1; e.cpuRx = (v >> 1) & 1; e.cpuArp = (v >> 2) & 1; e.page = v >> 7;
+        if (!e.cpuRx) e.rxq.length = 0;   // (as eth_mii.vhd: frames waiting go when it stops asking)
+        break;
       default:
         if (!e.page) e.mac[r - 9] = v;
         else if (r <= 12) e.ip[r - 9] = v;

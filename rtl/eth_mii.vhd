@@ -17,6 +17,7 @@
 -- network, with nothing loaded. Other frames go to the CPU, but only
 -- while a program has asked for them ($C0FF bit 1); otherwise they are
 -- dropped, so they cannot fill the two receive slots and block telnet.
+-- Frames still waiting when the program clears bit 1 are dropped too.
 --
 -- Registers ($C0F0-$C0FF, offset):
 --   0  R  status: b0 a received frame is waiting, b1 sending,
@@ -55,6 +56,11 @@
 --
 -- Telnet: one connection; a new one replaces it. The server says WILL
 -- ECHO and WILL SUPPRESS-GO-AHEAD (the SBC echoes what is typed itself),
+-- and asks for BINARY both ways (WILL BINARY, DO BINARY), so XMODEM works
+-- over it: a $FF the SBC sends goes as IAC IAC, IAC IAC typed is one $FF,
+-- and in binary nothing else changes. Without binary (Tera Term's default:
+-- TelBin=off), CR goes out as CR NUL, and CR LF / CR NUL typed become CR,
+-- as telnet's rules say, so XMODEM still works (Tera Term sends CR NUL).
 -- drops the client's option talk, and turns CR LF / CR NUL into CR. A
 -- telnet BREAK (IAC BRK, Tera Term's Alt+B) pulses tn_break, which resets
 -- the CPU; the connection stays open, so the restart shows in the window.
@@ -361,7 +367,12 @@ architecture rtl of eth_mii is
   signal ring_wd  : std_logic_vector(7 downto 0) := x"00";
   signal ring_ra  : std_logic_vector(9 downto 0) := (others => '0');
   signal ring_q   : std_logic_vector(7 downto 0);
-  signal greet_n  : unsigned(2 downto 0) := "110";     -- 6 = none to send
+  signal greet_n  : unsigned(3 downto 0) := "1100";    -- 12 = none to send
+  signal bin_rx   : std_logic := '0';      -- the client sends in binary (WILL BINARY)
+  signal bin_tx   : std_logic := '0';      -- we send in binary (it said DO BINARY)
+  signal tf_cmd   : std_logic_vector(7 downto 0) := x"00";   -- WILL/WONT/DO/DONT
+  signal con_two  : std_logic := '0';      -- a second byte to put in the ring
+  signal con_b2   : std_logic_vector(7 downto 0) := x"00";
   signal con_pend : std_logic := '0';
   signal con_b    : std_logic_vector(7 downto 0) := x"00";
   -- input queue: what is typed over telnet, for the ACIA
@@ -428,7 +439,8 @@ begin
 
   ---------------------------------------------------------------- CPU side
   wr_cnt_b <= gray2bin(wr_cnt_s(3 downto 2));
-  rxrdy <= '1' when rd_cnt /= eng_cnt and pass(to_integer(rd_cnt(0 downto 0))) = '1' else '0';
+  rxrdy <= '1' when rd_cnt /= eng_cnt and pass(to_integer(rd_cnt(0 downto 0))) = '1' and
+                    cpu_rx = '1' else '0';
 
   process (clk)
   begin
@@ -442,8 +454,12 @@ begin
         lost_flag <= '1';
       end if;
 
-      -- slots the engine kept for itself (or dropped) are skipped
-      if rd_cnt /= eng_cnt and pass(to_integer(rd_cnt(0 downto 0))) = '0' then
+      -- slots the engine kept for itself (or dropped) are skipped, and so are
+      -- frames for the CPU once it stops asking ($C0FF bit 1 = 0): left in
+      -- the two slots, they would stop every frame after them (ARP, ping,
+      -- telnet)
+      if rd_cnt /= eng_cnt and (pass(to_integer(rd_cnt(0 downto 0))) = '0' or
+                                cpu_rx = '0') then
         rd_cnt <= rd_cnt + 1;
       end if;
 
@@ -636,24 +652,39 @@ begin
         con_pend <= '1';
         con_b    <= con_data;
       end if;
-      if greet_n /= 6 then                   -- IAC WILL ECHO, IAC WILL SGA
+      if greet_n /= 12 then
+        -- IAC WILL ECHO, IAC WILL SGA, IAC WILL BINARY, IAC DO BINARY
         ring_we <= '1';
         ring_wa <= std_logic_vector(out_end(9 downto 0));
-        case greet_n is
-          when "000" | "011" => ring_wd <= x"FF";
-          when "001" | "100" => ring_wd <= x"FB";
-          when "010"         => ring_wd <= x"01";
-          when others        => ring_wd <= x"03";
+        case to_integer(greet_n) is
+          when 0 | 3 | 6 | 9 => ring_wd <= x"FF";
+          when 1 | 4 | 7     => ring_wd <= x"FB";
+          when 10            => ring_wd <= x"FD";
+          when 2             => ring_wd <= x"01";
+          when 5             => ring_wd <= x"03";
+          when others        => ring_wd <= x"00";
         end case;
         out_end <= out_end + 1;
         greet_n <= greet_n + 1;
+      elsif con_two = '1' then
+        -- the second of two: $FF doubled, or the NUL after CR (not binary)
+        con_two <= '0';
+        ring_we <= '1';
+        ring_wa <= std_logic_vector(out_end(9 downto 0));
+        ring_wd <= con_b2;
+        out_end <= out_end + 1;
       elsif con_pend = '1' and con_valid = '0' then
         con_pend <= '0';
-        if tcp_state = S_ESTAB and out_end - snd_una < 1024 then
+        if tcp_state = S_ESTAB and out_end - snd_una < 1023 then
           ring_we <= '1';
           ring_wa <= std_logic_vector(out_end(9 downto 0));
           ring_wd <= con_b;
           out_end <= out_end + 1;
+          if con_b = x"FF" then              -- telnet: a data $FF is IAC IAC
+            con_two <= '1'; con_b2 <= x"FF";
+          elsif con_b = x"0D" and bin_tx = '0' then
+            con_two <= '1'; con_b2 <= x"00";  -- CR NUL: a CR on its own
+          end if;
         end if;
       end if;
 
@@ -843,7 +874,9 @@ begin
             snd_una <= tick;
             snd_nxt <= tick;
             out_end <= tick + 1;
-            greet_n <= "110";
+            greet_n <= "1100";
+            bin_rx <= '0';
+            bin_tx <= '0';
             tcp_state <= S_SYNRCVD;
             need_synack <= '1';
             need_ack <= '0';
@@ -872,7 +905,7 @@ begin
                 tcp_state <= S_ESTAB;
                 snd_una <= d32;
                 snd_nxt <= d32;
-                greet_n <= "000";            -- the telnet options go first
+                greet_n <= "0000";           -- the telnet options go first
                 retries <= (others => '0');
               elsif tcp_state = S_ESTAB then
                 n   := d32 - snd_una;
@@ -909,7 +942,7 @@ begin
               when F_NORM =>
                 if pb = x"FF" then
                   tf <= F_IAC;
-                elsif tf_cr = '1' and (pb = x"0A" or pb = x"00") then
+                elsif tf_cr = '1' and bin_rx = '0' and (pb = x"0A" or pb = x"00") then
                   tf_cr <= '0';
                 else
                   push := true;
@@ -923,12 +956,20 @@ begin
                 elsif pb = x"FA" then
                   tf <= F_SB;
                 elsif pb = x"FB" or pb = x"FC" or pb = x"FD" or pb = x"FE" then
-                  tf <= F_OPT;
+                  tf <= F_OPT; tf_cmd <= pb;
                 else
                   tf <= F_NORM;
                 end if;
               when F_OPT =>
                 tf <= F_NORM;
+                if pb = x"00" then           -- BINARY: the client's answers
+                  case tf_cmd is
+                    when x"FB"  => bin_rx <= '1';       -- WILL: it sends binary
+                    when x"FC"  => bin_rx <= '0';       -- WONT
+                    when x"FD"  => bin_tx <= '1';       -- DO: we may send binary
+                    when others => bin_tx <= '0';       -- DONT
+                  end case;
+                end if;
               when F_SB =>
                 if pb = x"FF" then tf <= F_SBIAC; end if;
               when F_SBIAC =>

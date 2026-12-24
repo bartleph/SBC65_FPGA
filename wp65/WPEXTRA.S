@@ -518,7 +518,8 @@ FSAME:  ldy FU
 ; ASSEMBLER AND BASIC ARE LISTED AS THEY ARE, WITH A HEADING.
 ;=====================================================================
         .bss
-PMODE:  .res 1              ; 0 VIEW, 1 PRINT
+PMODE:  .res 1              ; 0 VIEW, 1 PRINT, 2 THE NETWORK PRINTER
+PRDEV:  .res 1              ; B7: OUTC GOES TO THE PRINTER (DEVICE #4)
 LM:     .res 1
 RM:     .res 1
 PL:     .res 1
@@ -550,12 +551,15 @@ PCH:    .res 1
         .code
 
 K_PRINT: jsr ASKKEY
-        .byte "^KP  V view it on the screen   P print it to the console   ESC cancel",0
+        .byte "^KP  V view  P console  N printer  ESC cancel",0
         ldx #0
         cmp #'V'
         beq @go
         inx
         cmp #'P'
+        beq @go
+        inx
+        cmp #'N'
         beq @go
         jmp MAIN
 @go:    stx PMODE
@@ -565,7 +569,14 @@ K_PRINT: jsr ASKKEY
         bne @one
         jsr PSCAN
 @one:   jsr CLS
-        lda MERGE
+        lda PMODE
+        cmp #2
+        bne @np
+        jsr PRS
+        .byte "Printing  (ESC stops)",0
+        lda #$80            ; FROM NOW ON, TO THE PRINTER
+        sta PRDEV
+@np:    lda MERGE
         bne @mm
         jsr PPASS           ; ONCE
         jmp PDONE
@@ -641,6 +652,7 @@ PPASS:  lda #5              ; THE DEFAULTS
 @r:     rts
 PDONE:  ldx MAINSP          ; (ESC COMES HERE TOO)
         txs
+        stz PRDEV
         lda PMODE
         bne @p
         jsr PRS

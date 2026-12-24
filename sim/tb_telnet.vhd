@@ -347,8 +347,23 @@ begin
     wait for 5 us;
     rreg(0, st);
     check("  ...and given to it when it has", st(0) = '1');
-    wreg(0, 1);
+    -- the CPU stops asking with frames still waiting (both slots full):
+    -- they must go, or the hardware hears nothing more (no ARP, ping, telnet)
+    send(60);
+    wait for 5 us;
     wreg(15, 0);
+    wait for 1 us;
+    rreg(0, st);
+    check("frames still waiting go when the CPU stops asking", st(0) = '0');
+    ip_hdr(1, 28 + 5);
+    fb(34) := x"08"; fb(35) := x"00"; fb(36) := x"00"; fb(37) := x"00";
+    fb(38) := x"AB"; fb(39) := x"CD"; fb(40) := x"00"; fb(41) := x"09";
+    fb(42) := x"68"; fb(43) := x"65"; fb(44) := x"6C"; fb(45) := x"6C"; fb(46) := x"6F";
+    c := cks(fb, 34, 13, 0); fb(36) := b(c / 256); fb(37) := b(c);
+    send(47);
+    next_frame(100, ok);
+    check("  ...and a ping after them is answered", ok and last(23) = x"01" and last(34) = x"00" and
+          last(41) = x"09");
 
     ---------------------------------------------------------- connect
     fb(54) := x"00";
@@ -364,18 +379,21 @@ begin
     wreg(15, 16#80#); rreg(13, st); wreg(15, 0);
     check("connected (status bit)", st(0) = '1');
     next_frame(200, ok);
-    check("telnet options first: IAC WILL ECHO, IAC WILL SGA", ok and flags_are(x"18") and
+    check("telnet options first: WILL ECHO, WILL SGA, WILL BINARY, DO BINARY", ok and flags_are(x"18") and
           u32(last, 38) = sack and data_is(character'val(255) & character'val(251) & character'val(1) &
-                                           character'val(255) & character'val(251) & character'val(3)));
-    sack := sack + 6;
+                                           character'val(255) & character'val(251) & character'val(3) &
+                                           character'val(255) & character'val(251) & character'val(0) &
+                                           character'val(255) & character'val(253) & character'val(0)));
+    sack := sack + 12;
     tcp(50000, x"10", seq, sack, 0);
 
     ---------------------------------------------------------- console output
-    say("A*HELLO" & CR & LF);
+    say("A*HELLO" & CR & LF & character'val(255));
     next_frame(500, ok);
-    check("console output sent", ok and flags_are(x"18") and u32(last, 38) = sack and
-          data_is("A*HELLO" & CR & LF));
-    sack := sack + 9;
+    check("console output sent: CR as CR NUL (not binary), $FF as IAC IAC", ok and flags_are(x"18") and
+          u32(last, 38) = sack and
+          data_is("A*HELLO" & CR & NUL & LF & character'val(255) & character'val(255)));
+    sack := sack + 12;
     tcp(50000, x"10", seq, sack, 0);
 
     ---------------------------------------------------------- typing
@@ -414,6 +432,28 @@ begin
     wait for 2 us;
     check("IAC BRK: one reset pulse, nothing typed", breaks = 1 and typed = null and
           ok and u32(last, 42) = seq);
+
+    ---------------------------------------------------------- binary (XMODEM)
+    -- the client agrees: IAC WILL BINARY, IAC DO BINARY; then bytes that
+    -- telnet would change: CR NUL, CR LF, IAC IAC
+    fb(54) := x"FF"; fb(55) := x"FB"; fb(56) := x"00";
+    fb(57) := x"FF"; fb(58) := x"FD"; fb(59) := x"00";
+    fb(60) := x"41"; fb(61) := x"0D"; fb(62) := x"00"; fb(63) := x"42";
+    fb(64) := x"0D"; fb(65) := x"0A"; fb(66) := x"FF"; fb(67) := x"FF"; fb(68) := x"01";
+    deallocate(typed);
+    tcp(50000, x"18", seq, sack, 15);
+    next_frame(200, ok);
+    seq := seq + 15;
+    wait for 2 us;
+    check("binary: typed bytes pass as they are (A CR NUL B CR LF $FF $01)",
+          typed.all = "A" & CR & NUL & "B" & CR & LF & character'val(255) & character'val(1));
+    deallocate(typed);
+    say(CR & NUL & LF & character'val(255) & character'val(13));
+    next_frame(500, ok);
+    check("binary: output as it is, but $FF doubled (CR NUL LF $FF $FF CR)", ok and
+          data_is(CR & NUL & LF & character'val(255) & character'val(255) & CR));
+    sack := sack + 6;
+    tcp(50000, x"10", seq, sack, 0);
 
     ---------------------------------------------------------- resend
     say("XYZ");

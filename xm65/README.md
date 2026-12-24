@@ -16,7 +16,7 @@ It can do four things:
 
 ## Setting up Tera Term
 
-Connect Tera Term to the serial port as usual: 19200 baud, 8 bits, no parity, 1 stop bit. XM65's menu and messages appear in the Tera Term window. While a transfer is running, don't type on either keyboard: the PS/2 keyboard feeds the same serial input.
+Connect Tera Term to the serial port as usual: 19200 baud, 8 bits, no parity, 1 stop bit. On the 10CL025 board it also works over the network, with Tera Term connected by telnet (see [BOARD_10CL025.md](../BOARD_10CL025.md)); setting `TelBin=on` in `TERATERM.INI` makes that surest, and quicker. XM65's menu and messages appear in the Tera Term window. While a transfer is running, don't type on either keyboard: the PS/2 keyboard feeds the same serial input.
 
 ## Sending a file to the PC (S or T)
 

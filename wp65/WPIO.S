@@ -6,7 +6,9 @@
 ; THE ACIA HOLDS ONE BYTE, SO WHILE WE PRINT, KEYS THAT COME IN (AN
 ; ARROW IS 3 BYTES) ARE KEPT IN KBUF, OR A HELD-DOWN ARROW COULD LOSE
 ; ITS ESC [ AND LEAVE A STRAY LETTER
-OUTC:   pha
+OUTC:   bit PRDEV           ; PRINTING TO THE NETWORK PRINTER?
+        bmi OUTP
+        pha
         phx
 @w:     lda ACIAS
         lsr a               ; A KEY IN?  KEEP IT
@@ -18,6 +20,20 @@ OUTC:   pha
         plx
         pla
         sta ACIAD
+        rts
+; OUTP: A TO THE DOS'S PRINTER, DEVICE #4 (THE 10CL025 BOARD SENDS IT TO
+; THE NETWORK PRINTER THROUGH THE PI: SEE NETDRIVE/README.MD)
+OUTP:   phx
+        ldx OUTMASK
+        pha
+        lda #$08
+        sta OUTMASK
+        pla
+        pha
+        jsr OUTCH
+        stx OUTMASK
+        pla
+        plx
         rts
 ; KP: A KEY IN?  KEEP IT (IN LONG LOOPS THAT DON'T PRINT; A IS LOST)
 .macro  KP
