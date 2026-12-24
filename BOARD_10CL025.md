@@ -76,11 +76,13 @@ What you get:
 - A reset (F10) doesn't drop the connection.
 - **Alt+B** in Tera Term (**Control > Send break**) resets the SBC. It works over telnet and over the USB serial port, and you see it start again in the same window. Over USB it is the serial line held low for 20 ms; ordinary typing never does that.
 
+**XMODEM over telnet.** XM65 works in the telnet window just as over the USB cable, since the connection passes every byte value through. At connect the server asks for telnet's binary mode both ways. In binary mode nothing is changed, except that a `$FF` goes as `$FF $FF` (telnet's IAC), as the rules say. Tera Term agrees to binary only if `TelBin=on` is set in `TERATERM.INI` (or it is started with `/B`). Without it, the server follows telnet's ordinary rules instead: a CR it sends goes as CR NUL, and the CR NUL or CR LF it receives becomes CR. Tera Term does the same at its end, so transfers work either way. If one fails, turn `TelBin` on, as Tera Term's own manual suggests for XMODEM over telnet.
+
 The hardware also answers ARP and ping for its address by itself, so `ping 192.168.0.65` works with no program loaded.
 
 How it works (`eth_mii.vhd`):
 - The engine looks at every frame before the CPU does. It answers ARP and ping, and handles TCP port 23.
-- It passes other frames to the CPU only while a program has asked for them (`$C0FF` bit 1, as NET65 does). Otherwise they are dropped, so network chatter can't fill the receive slots.
+- It passes other frames to the CPU only while a program has asked for them (`$C0FF` bit 1, as NET65 does). Otherwise they are dropped, so network chatter can't fill the receive slots. Frames still waiting when the program clears that bit are dropped too. (Before, a frame or two left over after the network drive or NET65 could fill both slots and stop telnet, ARP and ping until the power was cycled.)
 - Output is kept in a 1K buffer until the PC acknowledges it, and sent again if it isn't acknowledged.
 - Typed bytes go through a 64-byte queue into the ACIA, beside the keyboard.
 - The server asks the PC not to echo locally (the SBC echoes what you type itself). It drops the PC's option talk, and turns RETURN (CR LF or CR NUL) into CR.
@@ -91,7 +93,11 @@ How it works (`eth_mii.vhd`):
 POKE 49407,128:POKE 49401,192:POKE 49402,168:POKE 49403,1:POKE 49404,50:POKE 49407,0
 ```
 
-`49407` is `$C0FF`: 128 selects the address page, 0 puts it back. `49401`-`49404` are the four numbers. The address is forgotten when the power goes off.
+`49407` is `$C0FF`: 128 selects the address page, 0 puts it back. `49401`-`49404` are the four numbers. The address is forgotten when the power goes off. To set it every time the SBC starts, put a line `;IP 192.168.1.50` in the `MENU` file on drive A (see the README); the last number of the MAC address is then set to the same as the address's, so two SBCs on one network differ.
+
+### The network drive
+
+One drive letter can be a disk image kept on a Raspberry Pi or PC, served by `netdrive/netdrive.py`. Put `;SERVER` and `;DRIVE` lines in the `MENU` file. The same server prints what the SBC sends to its printer (device #4: `PRINT #4`, `LIST #4`, WP65's `^KP N`) on a network printer. See [netdrive/README.md](netdrive/README.md).
 
 **PMOD J11** (the keyboard and the clock):
 
@@ -156,7 +162,8 @@ The daughter board's other parts are not used and their pins are left as inputs:
 - `tb_sdram`: the controller on its own against `sim/sdram_model.vhd` (which checks the SDRAM's timing rules, the start-up sequence and the refresh rate, and gives `X` if data is read at the wrong moment): 6000 random reads and writes at 1 MHz and at 2 MHz, compared with a copy of the memory.
 - `tb_colour`: the terminal and the VGA screen on their own, with text in all the colours; one frame saved as `colour.ppm`.
 - `tb_eth` (with `tb_eth.py`): the Ethernet port on its own, its wire looped back: a frame sent and received, checked against Python's zlib CRC-32; frames with a bad checksum or for another machine dropped; both slots full; the MDIO set-up writes.
-- `tb_telnet` (with `tb_telnet.py`): the telnet engine, with the testbench as the PC sending real TCP segments: ARP and ping answered by the hardware, frames for the CPU held back until it asks, connect, the telnet options, console output sent, typed data with option talk and CR LF, a repeated segment, data sent again when not acknowledged, a reset for a stray segment, closing, and a new connection. `tb_telnet.py` checks every frame's checksums separately.
+- `tb_telnet` (with `tb_telnet.py`): the telnet engine, with the testbench as the PC sending real TCP segments: ARP and ping answered by the hardware, frames for the CPU held back until it asks, connect, the telnet options (BINARY asked for both ways), console output sent (CR as CR NUL, `$FF` doubled), typed data with option talk and CR LF, binary mode agreed (every byte through as it is, `$FF` still doubled on the way out), a repeated segment, data sent again when not acknowledged, a reset for a stray segment, closing, and a new connection. `tb_telnet.py` checks every frame's checksums separately.
 - `tb_c25_telnet` (`sim/run_c25_net.sh`): the whole computer at the DOS prompt, pinged and then driven over telnet: a DOS command typed in the telnet window, its echo and answer coming back.
+- `netdrive/test_netdrive.js`: the network drive, on the web simulator's machine model with the real ROM (see `netdrive/README.md`).
 - `tb_c25_net` (`sim/run_c25_net.sh`, about 30 minutes): the whole computer loading NET65 from the card and answering ARP and two pings from a pretend PHY; `net_sys.py` checks the replies.
 - `tb_c25`: the whole computer with the real ROM, the SD card model and the SDRAM model: the DOS session of `run_ramdisk.sh` (RAM disk), a fill and dump of main RAM, the VGA sync timing, and one VGA frame saved as `vga.pgm`.

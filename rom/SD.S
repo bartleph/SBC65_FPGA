@@ -68,6 +68,8 @@ NDRV    = 16                ; drives A-P
 MNT     = $35F0             ; 16 bytes: image number for drives A-P
 MSIG    = $3571             ; 2 bytes: $5A $A5 when MNT is valid
 RAMDRV  = $3573             ; the drive (1-16) that is the RAM disk, 0 none
+NETF    = $3574             ; bit 7: that drive is the network drive (XROM.S);
+                            ; bit 6: the menu reads the network settings (MENU.S MNHOOK)
 
 ; ======================================================================
 ; Entry points (reached through the JMPs patched into the DOS)
@@ -376,7 +378,7 @@ MOCMD:  jsr MNTINIT
         pla
         pha
         inc a
-        sta RAMDRV
+        jsr SETRD           ; (RAMDRV, AND NOT THE NETWORK DRIVE)
         jsr RAMFMT
         pla
         bra @list
@@ -508,8 +510,9 @@ ISRAM:  jsr MNTINIT
         cmp RAMDRV
         rts
 
-; T1 = THE TRACK IN BINARY.  C=1 IF THE RAM DISK HAS NO ROOM FOR IT
-RAMTRK: lda CURTRK
+; T1 = THE TRACK IN BINARY.  C=1 IF THE RAM DISK HAS NO ROOM FOR IT.
+; (NETQ SENDS THE NETWORK DRIVE'S BLOCKS TO THE EXTENSION ROM INSTEAD)
+RAMTRK: jsr NETQ            ; = LDA CURTRK
         lsr a
         lsr a
         lsr a

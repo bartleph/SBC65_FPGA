@@ -16,6 +16,8 @@
 
 ACIAS   = $C080
 ACIAD   = $C081
+OUTMASK = $2322             ; THE DOS'S OUTPUT DEVICES (BIT 3: #4, THE PRINTER)
+OUTCH   = $E0C7             ; THE DOS: A TO THE DEVICES IN OUTMASK (KEEPS X, Y)
 DOCMD   = $E801
 SETERR  = $E7FA
 INBUF   = $E1
@@ -115,6 +117,7 @@ START:  tsx
         stz KBT
         stz DROPN
         stz PBK
+        stz PRDEV           ; (OUTC TO THE SCREEN)
         ldx #ZPSIZE-1
 @z:     lda ZPBASE,x
         sta ZPSAVE,x

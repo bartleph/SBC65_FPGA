@@ -74,7 +74,11 @@ MENU:   ldx #$28            ; (THE DOS PROMPT'S STACK)
         lda MNBUF+1
         cmp #$3A
         bne MNROM
+.if FPGA48
+        jsr MNHOOK          ; (AT START-UP: THE NETWORK SETTINGS TOO)
+.else
         jsr MNSAVE
+.endif
         sec                 ; ITS END: MNBUF + (END - $3A79), IN THIS TRACK
         lda MNBUF+2
         sbc #$79
@@ -278,8 +282,44 @@ MNERR:  jsr PRINT
         jmp MENU
 
 ; THE CHOICES WHEN THERE IS NO MENU FILE.  A 0 ENDS THEM.
+.if FPGA48
+MNTAB:  .byte "  (no MENU file)",$0D,$0D   ; (SHORT: ROOM FOR NETQ, SETRD, MNHOOK, PRGO)
+.else
 MNTAB:  .byte "  SBC65 FPGA  -  65C02D V4.2",$0D
         .byte "  (no MENU file on drive A)",$0D,$0D
+.endif
         .byte "1A BASIC|BA",$0D
         .byte "2A Assembler|AS",$0D
         .byte 0
+
+.if FPGA48
+; ----------------------------------------------------------------------
+; THE NETWORK DRIVE (10CL025, XROM.S): THE RAM DISK'S DRIVE, WITH NETF
+; BIT 7 SET.  RAMRD AND RAMWR CALL RAMTRK FIRST; FOR THE NETWORK DRIVE
+; NETQ GOES TO THE EXTENSION ROM, WHICH DOES THE WHOLE BLOCK AND
+; RETURNS TO RAMRD'S / RAMWR'S CALLER.  NETF IS CLEARED WHEN MO MAKES A
+; RAM DISK, AND AT START-UP (XBOOT); AFTER POWER-UP RAMDRV = 0 KEEPS
+; THIS FROM RUNNING ON THE 10CL006, WHICH HAS NO EXTENSION ROM.
+NETQ:   bit NETF
+        bmi @n
+        lda CURTRK
+        rts
+@n:     jmp XNETGO
+SETRD:  sta RAMDRV
+        stz NETF
+        rts
+; MNHOOK - THE MENU FILE IS AT MNBUF.  THE FIRST TIME AFTER A RESET
+; (MNBOOT SET NETF BIT 6), THE EXTENSION ROM TAKES THE ;IP, ;SERVER AND
+; ;DRIVE LINES FROM IT (XROM.S XBOOT).  NOTHING ON THE 10CL006.
+MNHOOK: lda #$40
+        trb NETF
+        beq @s
+        lda #'@'
+        jsr XGO
+@s:     jmp MNSAVE
+; PRGO - OUTPUT DEVICE #4, THE PRINTER: THE CHARACTER (IN CHRSAV) TO THE
+; EXTENSION ROM, WHICH SENDS IT TO THE NETWORK PRINTER (XROM.S XPRCH).
+; NOTHING ON THE 10CL006, AS BEFORE.
+PRGO:   lda #'P'
+        jmp XGO
+.endif

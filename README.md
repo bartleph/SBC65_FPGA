@@ -65,6 +65,16 @@ The menu lives in ROM (`rom/MENU.S`), because the programs use all the RAM. So w
 
 Without a `MENU` file, the ROM shows a short built-in menu with just BASIC and the assembler.
 
+**Network settings (10CL025 board).** Three kinds of comment line in `MENU` are settings, read at power-up and after each reset:
+
+| Line | Meaning |
+|---|---|
+| `;IP 192.168.1.50` | the SBC's own address, for telnet and the network drive (192.168.0.65 without it) |
+| `;SERVER 192.168.0.59` | the computer running the network drive server |
+| `;DRIVE P` | the drive letter to use for the network drive |
+
+See [netdrive/README.md](netdrive/README.md) for the network drive.
+
 ## Built-in terminal
 
 The composite screen and PS/2 keyboard work as a terminal on the console: everything the CPU sends through the ACIA appears on the screen (and on the serial port), and key presses arrive through the ACIA receiver alongside the serial port. No software changes are needed.

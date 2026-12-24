@@ -69,7 +69,7 @@ Messages and questions also appear on the top line. ESC cancels any question.
 | `^KX` | save and exit to the DOS |
 | `^KQ` | quit without saving (it asks first if the text has changed) |
 | `^KT` | set the file type: Document, Assembler or BASIC |
-| `^KP` | print: V views it on the screen, P sends it to the console |
+| `^KP` | print: V views it on the screen, P sends it to the console, N to the network printer |
 | `^KF` | the directory of a drive: press A–P, or RETURN for the default drive. The drive you pick becomes the default. |
 | `^KZ` | the number of screen lines |
 | `^KU` | colours on / off |
@@ -91,6 +91,8 @@ When it asks at a match, answer:
 `^KP` then `V` shows the printed pages on the screen. It pauses each time the screen is full; press any key to go on, or ESC to stop.
 
 `^KP` then `P` sends the pages to the console without stopping. Turn on capture in your terminal program first (in PuTTY, Session logging) if you want to keep the result or send it to a printer.
+
+`^KP` then `N` prints the pages on the network printer (10CL025 board): they go to the DOS's printer, device #4, which the board sends to `netdrive.py` on the Pi, and the Pi to the printer. The screen shows `Printing`; ESC stops. Each page is 66 lines, and `netdrive.py` sets the printer to 66 lines a page to match. See [netdrive/README.md](../netdrive/README.md#printing).
 
 In a document, a line that starts with one of these dot commands sets up the printing. The line is not printed.
 

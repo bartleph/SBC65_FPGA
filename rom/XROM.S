@@ -6,7 +6,9 @@
 ; NOT OVER ANY RAM, SO BASIC'S VARIABLES ARE ALWAYS THERE, BUT DOSX CODE
 ; CAN'T BE CALLED FROM HERE.
 ;
-; IN:  THE MAIN ROM'S XGO (A = WHAT FOR) SETS BIT 3 AND JUMPS TO XENTRY.
+; IN:  THE MAIN ROM'S XGO (A = WHAT FOR) SETS BIT 3 AND JUMPS TO XENTRY:
+;      "!" / $91 BASIC'S GRAPHICS STATEMENTS, "A"-"D" THE ARROW KEYS,
+;      "@" THE NETWORK SETTINGS AT START-UP, "N" THE NETWORK DRIVE.
 ; OUT: ::XOFFP IN THE MAIN ROM CLEARS BIT 3 (A = 8), THEN PLA / RTS.
 ; BASIC ROUTINES THAT CAN STOP WITH AN ERROR ARE CALLED THROUGH XBAS, WITH
 ; THIS ROM SWITCHED OUT FOR THE CALL, SO AN ERROR NEVER LEAVES IT IN.
@@ -79,7 +81,16 @@ XENTRY: cmp #'!'
 @1:     cmp #$91
         bne @2
         jmp XBANG
-@2:     cmp #'C'
+@2:     cmp #'@'
+        bne @3
+        jmp XBOOT               ; START-UP: THE NETWORK SETTINGS
+@3:     cmp #'N'
+        bne @5
+        jmp XNET                ; A BLOCK FOR THE NETWORK DRIVE
+@5:     cmp #'P'
+        bne @4
+        jmp XPRCH               ; A CHARACTER FOR THE PRINTER (DEVICE #4)
+@4:     cmp #'C'
         bcs XBACK               ; LEFT / RIGHT: NOTHING TO DO HERE
         jmp XSCRED              ; UP / DOWN
 ; XBACK - BACK TO WHOEVER CALLED XGO, WITH A KEPT
@@ -881,5 +892,892 @@ LINE:   ldx #3
         dec Y0+1
 @yd1:   dec Y0
         jmp @loop
+
+
+; ======================================================================
+; THE NETWORK (THE 10CL025'S ETHERNET PORT, RTL/ETH_MII.VHD)
+;
+; XBOOT ("@", FROM MENU.S MNHOOK THE FIRST TIME THE MENU IS SHOWN AFTER A
+; RESET, WITH THE MENU FILE ALREADY AT $7000) TAKES THESE COMMENT LINES
+; FROM IT (THE MENU DOES NOT SHOW LINES THAT START WITH ";"):
+;   ;IP 192.168.1.50       THIS MACHINE'S ADDRESS (THE HARDWARE'S; ITS
+;                          TELNET SERVER USES IT TOO)
+;   ;SERVER 192.168.0.59   THE NETWORK DRIVE'S SERVER (NETDRIVE.PY)
+;   ;DRIVE P               THAT DRIVE IS THE NETWORK DRIVE
+;
+; XNET ("N", FROM NETQ IN THE RAM DISK'S CODE) DOES ONE BLOCK OF THE
+; NETWORK DRIVE. THE DRIVE IS ONE DISK IMAGE ON THE SERVER, IN THE SD
+; CARD'S FORMAT (3200 BLOCKS OF 512: TRACK*80 + (SECTOR-1)*5 + PART).
+; IT ASKS BY UDP, PORT 6502 BOTH WAYS:
+;   REQUEST  "N" "D" OP SEQ BLOCK(HI LO) [512 BYTES TO WRITE]  OP 1 READ, 2 WRITE
+;   ANSWER   "N" "D" OP+$80 SEQ BLOCK(HI LO) STATUS [512 BYTES READ]  STATUS 0 = OK
+; THE SERVER'S MAC ADDRESS COMES FROM ARP. EACH REQUEST IS TRIED 6 TIMES,
+; THEN IT IS A DISK ERROR.  WHILE IT WORKS, FRAMES GO TO THE CPU ($C0FF
+; BIT 1); AFTERWARDS $C0FF IS 0 (THE HARDWARE ANSWERS ARP AND PING).
+; ======================================================================
+ESTAT   = $C0F0         ; B0 A FRAME WAITING, B1 SENDING; W: B0 DONE, B1 SEND
+EPTRL   = $C0F1
+EPTRH   = $C0F2         ; B7: THE SEND BUFFER
+EDATA   = $C0F3
+ETXL    = $C0F6
+ETXH    = $C0F7
+EREG    = $C0F9         ; PAGE 0: THE MAC ADDRESS; PAGE 1: THE IP ADDRESS
+ECTL    = $C0FF         ; B1 FRAMES TO US, B7 PAGE 1
+NSIP    = $3550         ; 4: THE SERVER'S IP ADDRESS (0: NONE)
+NSMAC   = $3554         ; 6: ITS MAC ADDRESS
+NSOK    = $355A         ; $A5: NSMAC IS KNOWN
+NSEQ    = $355B
+NMODE   = $355C         ; SDRDX'S / SDWRX'S A
+NRW     = $355D         ; 0 READ, 1 WRITE
+NBLK    = $355E         ; 2: THE BLOCK (HIGH, LOW)
+PCNT    = $353B         ; 2: BYTES WAITING TO BE PRINTED (IN THE SEND BUFFER)
+PFAIL   = $353D         ; B7: THE SERVER DIDN'T ANSWER: PRINTING IS OFF
+PSIG    = $353E         ; $5A: PCNT AND PFAIL ARE SET UP
+;   ($3500-$353A ARE THE DOS'S TRACK MAP AND NAME BUFFER, $3540-$354F ML/MR'S)
+NTYP    = $2E5A         ; "D" A BLOCK, "P" PRINTING   (DURING A REQUEST ONLY:
+NOPC    = $2E5B         ; 1 READ, 2 WRITE, 3 PRINT     THE GRAPHICS' SCRATCH,
+NPL     = $2E5C         ; 2: THE UDP DATA'S LENGTH     NOT GINK AT $2E5E)
+NB      = $2E60         ; 20: AN IP HEADER / NUMBERS (GRAPHICS SCRATCH)
+NTRY    = $2E50         ; (KWBUF: SCRATCH TOO)
+NTO     = $2E51         ; 2: TIME-OUT COUNT
+NLEN    = $2E53         ; 2: THE FRAME'S LENGTH
+NCS     = $2E55         ; 3: CHECKSUM
+NPTR    = $F7           ; 2: XBOOT'S PLACE IN THE MENU TEXT (SD SCRATCH)
+NEND    = $2E58         ; 2: THE END OF THE MENU TEXT
+
+.macro  JNE lab                 ; (LONG BRANCHES)
+        beq :+
+        jmp lab
+:
+.endmacro
+.macro  JCS lab
+        bcc :+
+        jmp lab
+:
+.endmacro
+
+; ---------------------------------------------------------------------- XBOOT
+XBOOT:  stz PSIG                ; PRINTING STARTS AFRESH
+        bit ::NETF              ; A NETWORK DRIVE FROM BEFORE THE RESET
+        bpl @c                  ; IS ONE ONLY IF THE MENU STILL SAYS SO
+        stz ::RAMDRV
+@c:     stz ::NETF
+        stz NSOK
+        lda $7000               ; A WP65 DOCUMENT?  ($3A7D, THEN ITS END)
+        cmp #$7D
+        JNE @x
+        lda $7001
+        cmp #$3A
+        JNE @x
+        sec                     ; THE TEXT ENDS AT $7000 + (END - $3A79)
+        lda $7002
+        sbc #$79
+        sta NEND
+        lda $7003
+        sbc #$3A
+        cmp #8
+        bcc @in
+        lda #7
+@in:    clc
+        adc #$70
+        sta NEND+1
+        lda #$05
+        sta NPTR
+        lda #$70
+        sta NPTR+1
+@line:  jsr NATEND
+        JCS @x
+        lda (NPTR)
+        cmp #';'
+        bne @next
+        jsr NNEXTC
+        jsr NWORD               ; THE WORD AFTER ";" INTO KWBUF
+        ldx #0
+@kw:    ldy #0
+@kc:    lda XKWS,x
+        beq @kend
+        cmp KWBUF,y
+        bne @kno
+        inx
+        iny
+        bra @kc
+@kend:  lda KWBUF,y             ; THE WHOLE WORD?
+        bne @kno2
+        lda XKWS+1,x            ; WHICH ONE
+        jsr NSKIPS
+        cmp #1
+        beq @ip
+        cmp #2
+        beq @srv
+        jsr NLETTER             ; DRIVE
+        bcs @next
+        sta ::RAMDRV
+        lda #$80
+        sta ::NETF
+        bra @next
+@kno:   lda XKWS,x              ; ON TO THIS KEYWORD'S 0
+        beq @kno2
+        inx
+        bra @kno
+@kno2:  inx                     ; (PAST THE 0 AND THE NUMBER)
+        inx
+        lda XKWS,x
+        bne @kw
+        bra @next
+@ip:    jsr NIPNUM
+        bcs @next
+        lda #$80                ; THE HARDWARE'S ADDRESS (PAGE 1)
+        sta ECTL
+        ldx #3
+@ipw:   lda NB,x
+        sta EREG,x
+        dex
+        bpl @ipw
+        stz ECTL
+        lda NB+3                ; AND THE MAC'S LAST BYTE, AS NET65 DOES
+        sta EREG+5
+        bra @next
+@srv:   jsr NIPNUM
+        bcs @next
+        ldx #3
+@sw:    lda NB,x
+        sta NSIP,x
+        dex
+        bpl @sw
+@next:  jsr NATEND              ; ON TO THE NEXT LINE
+        bcs @x
+        lda (NPTR)
+        pha
+        jsr NNEXTC
+        pla
+        cmp #$0D
+        bne @next
+        jmp @line
+@x:     pha                     ; BACK TO THE MENU (MNHOOK)
+        lda #$08
+        jmp ::XOFFP
+
+; C=1 AT THE END OF THE MENU TEXT (OR A 0)
+NATEND: lda NPTR+1
+        cmp NEND+1
+        bne @c
+        lda NPTR
+        cmp NEND
+@c:     bcs @r
+        lda (NPTR)
+        cmp #1                  ; (A 0: C=0 -> SET IT)
+        bcs @n
+        sec
+        rts
+@n:     clc
+@r:     rts
+NNEXTC: inc NPTR
+        bne @r
+        inc NPTR+1
+@r:     rts
+; SPACES ARE SKIPPED (KEEPS A)
+NSKIPS: pha
+@l:     jsr NATEND
+        bcs @r
+        lda (NPTR)
+        cmp #' '
+        bne @r
+        jsr NNEXTC
+        bra @l
+@r:     pla
+        rts
+; A WORD (UP TO 7 LETTERS) INTO KWBUF IN CAPITALS, 0 AFTER IT
+NWORD:  jsr NSKIPS
+        ldx #0
+@l:     jsr NATEND
+        bcs @e
+        lda (NPTR)
+        cmp #'A'
+        bcc @e
+        and #$DF
+        cmp #'A'
+        bcc @e
+        cmp #'Z'+1
+        bcs @e
+        sta KWBUF,x
+        jsr NNEXTC
+        inx
+        cpx #7
+        bcc @l
+@e:     stz KWBUF,x
+        rts
+; A DRIVE LETTER A-P -> A = 1-16, C=0
+NLETTER: jsr NATEND
+        bcs @r
+        lda (NPTR)
+        and #$DF
+        sec
+        sbc #'A'
+        cmp #16
+        bcs @r
+        inc a
+        clc
+@r:     rts
+; AN IP ADDRESS, FOUR NUMBERS 0-255 WITH "." BETWEEN, INTO NB. C=1 IF NOT
+NIPNUM: ldx #0
+@o:     stz NB+4                ; THE NUMBER (2 BYTES) AND ITS DIGITS
+        stz NB+5
+        stz NB+6
+@d:     jsr NATEND
+        bcs @e
+        lda (NPTR)
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @e
+        pha
+        lda NB+4                ; NB+4/5 = NB+4/5 * 10 + DIGIT
+        ldy NB+5
+        asl NB+4
+        rol NB+5
+        asl NB+4
+        rol NB+5
+        clc
+        adc NB+4
+        sta NB+4
+        tya
+        adc NB+5
+        sta NB+5
+        asl NB+4
+        rol NB+5
+        pla
+        clc
+        adc NB+4
+        sta NB+4
+        bcc @nc
+        inc NB+5
+@nc:    inc NB+6
+        jsr NNEXTC
+        bra @d
+@e:     lda NB+6                ; SOME DIGITS, AND NOT OVER 255?
+        beq @bad
+        lda NB+5
+        bne @bad
+        lda NB+4
+        sta NB,x
+        inx
+        cpx #4
+        beq @ok
+        jsr NATEND
+        bcs @bad
+        lda (NPTR)
+        cmp #'.'
+        bne @bad
+        jsr NNEXTC
+        bra @o
+@ok:    clc
+        rts
+@bad:   sec
+        rts
+
+; THE MENU FILE'S KEYWORDS: THE WORD, 0, WHICH; A 0 ENDS THEM
+XKWS:   .byte "IP",0,1
+        .byte "SERVER",0,2
+        .byte "DRIVE",0,3
+        .byte 0
+
+; ---------------------------------------------------------------------- XNET
+; FROM RAMTRK (JSR NETQ) IN RAMRD OR RAMWR: SPT = THE MODE, ARG+2 / ARG+3
+; = THE SECTOR AND PART, CURTRK THE TRACK.  RETURNS TO RAMRD'S / RAMWR'S
+; CALLER WITH C=1 IF IT FAILED (AS THE SD CARD'S SDRDX / SDWRX).
+XNET:   jsr PFLUSH              ; (PRINTING WAITING IN THE SEND BUFFER: FIRST)
+        pla                     ; (NETQ'S RETURN: NOT NEEDED)
+        pla
+        stz NRW
+        pla                     ; RAMRD'S OR RAMWR'S?
+        tax
+        pla
+        cpx #<(::RAMRD+4)
+        bne @w
+        cmp #>(::RAMRD+4)
+        beq @r
+@w:     inc NRW
+@r:     lda ::SPT
+        sta NMODE
+        lda ::CURTRK            ; THE BLOCK: TRACK*80 + (SECTOR-1)*5 + PART
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta NB
+        asl a
+        asl a
+        adc NB
+        asl a
+        sta NB
+        lda ::CURTRK
+        and #$0F
+        adc NB                  ; THE TRACK IN BINARY
+        cmp #40
+        bcs NFAIL
+        sta NB
+        asl a
+        asl a
+        adc NB                  ; TRACK * 5
+        stz NBLK
+        asl a                   ; * 16
+        rol NBLK
+        asl a
+        rol NBLK
+        asl a
+        rol NBLK
+        asl a
+        rol NBLK
+        sta NBLK+1
+        lda ::ARG+2             ; (SECTOR-1) * 5 + PART
+        dec a
+        sta NB
+        asl a
+        asl a
+        adc NB
+        adc ::ARG+3
+        clc
+        adc NBLK+1
+        sta NBLK+1
+        bcc @nc
+        inc NBLK
+@nc:    lda NSIP                ; IS THERE A SERVER?
+        ora NSIP+1
+        ora NSIP+2
+        ora NSIP+3
+        beq NFAIL
+        lda #$02                ; FRAMES TO US NOW
+        sta ECTL
+        jsr NARP
+        bcs NFAILE
+        jsr NBUILD
+        lda #6
+        sta NTRY
+@try:   jsr NSEND
+        jsr NWAIT
+        bcc NDONE
+        dec NTRY
+        bne @try
+        stz NSOK                ; (THE SERVER MAY HAVE A NEW MAC ADDRESS)
+NFAILE: stz ECTL
+NFAIL:  sec
+        bra NRET
+NDONE:  stz ECTL
+        stz PFAIL               ; (THE SERVER ANSWERS: PRINTING IS ON AGAIN)
+        clc
+NRET:   pha                     ; TO RAMRD'S / RAMWR'S CALLER, C KEPT
+        lda #$08
+        jmp ::XOFFP
+
+; THE SERVER'S MAC ADDRESS (ARP), IF NOT KNOWN.  C=1 IF NO ANSWER
+NARP:   lda NSOK
+        cmp #$A5
+        bne @ask
+        clc
+        rts
+@ask:   lda #4
+        sta NTRY
+@t:     jsr NTXSTART
+        ldx #6                  ; TO EVERYONE, FROM US
+@b:     lda #$FF
+        sta EDATA
+        dex
+        bne @b
+        jsr NMYMAC
+        ldx #0                  ; 0806, HW 1, IP, 6, 4, REQUEST
+@h:     lda NARPH,x
+        sta EDATA
+        inx
+        cpx #10
+        bne @h
+        jsr NMYMAC
+        jsr NMYIP
+        ldx #6
+@z:     stz EDATA
+        dex
+        bne @z
+        ldx #0
+@s:     lda NSIP,x
+        sta EDATA
+        inx
+        cpx #4
+        bne @s
+        lda #42
+        sta NLEN
+        stz NLEN+1
+        jsr NSEND
+        jsr NTOSET
+@w:     jsr NFRAME
+        bcs @to
+        lda #12                 ; AN ARP ANSWER FROM THE SERVER?
+        jsr NAT
+        lda EDATA
+        cmp #$08
+        bne @rel
+        lda EDATA
+        cmp #$06
+        bne @rel
+        lda #21
+        jsr NAT
+        lda EDATA
+        cmp #2
+        bne @rel
+        lda #28
+        jsr NAT
+        ldx #0
+@ci:    lda EDATA
+        cmp NSIP,x
+        bne @rel
+        inx
+        cpx #4
+        bne @ci
+        lda #22
+        jsr NAT
+        ldx #0
+@cm:    lda EDATA
+        sta NSMAC,x
+        inx
+        cpx #6
+        bne @cm
+        lda #1
+        sta ESTAT
+        lda #$A5
+        sta NSOK
+        clc
+        rts
+@rel:   lda #1                  ; NOT IT: FINISHED WITH THAT FRAME
+        sta ESTAT
+        bra @w
+@to:    dec NTRY
+        JNE @t
+        sec
+        rts
+NARPH:  .byte $08,$06,$00,$01,$08,$00,6,4,0,1
+
+; THE REQUEST FRAME, IN THE SEND BUFFER (MADE ONCE, SENT UP TO 6 TIMES)
+NBUILD: inc NSEQ
+        lda #'D'                ; "N" "D" OP SEQ BLOCK (+512 TO WRITE)
+        sta NTYP
+        lda NRW
+        inc a                   ; 1 READ, 2 WRITE
+        sta NOPC
+        lda #6
+        sta NPL
+        stz NPL+1
+        lda NRW
+        beq @rd
+        lda #<(6+512)
+        sta NPL
+        lda #>(6+512)
+        sta NPL+1
+@rd:    jsr NHDR
+        jsr NPAY                ; "N" "D" OP SEQ BLOCK
+        lda NRW
+        bne @data
+        rts
+@data:  lda #<(48+512)
+        sta NLEN
+        lda #>(48+512)
+        sta NLEN+1
+        ldx #0                  ; 512 BYTES, AS SDWR WRITES THEM
+        lda NMODE
+        beq @z2                 ; 0: ZEROS
+        cmp #3
+        beq @info
+        jsr @pg                 ; 1 OR 2: PAGES FROM (MEMLO),Y
+        lda NMODE
+        cmp #2
+        beq @pg
+@z1:    stz EDATA               ; (THE OTHER 256 ARE ZEROS)
+        dex
+        bne @z1
+        rts
+@z2:    jsr @z1
+        bra @z1
+@pg:    lda (::MEMLO),y
+        sta EDATA
+        iny
+        bne @pn
+        inc ::MEMLO+1
+@pn:    dex
+        bne @pg
+        rts
+@info:  lda #::INFOMAG          ; THE INFO BLOCK: $A5, TRACK, SECTOR, PAGES
+        sta EDATA
+        lda ::CURTRK
+        sta EDATA
+        lda ::DSECT
+        sta EDATA
+        lda ::DPAGE
+        sta EDATA
+        ldx #252
+        jsr @z1
+        bra @z1
+; ---------------------------------------------------------------------- PRINTING
+; XPRCH ("P": THE DOS'S PRINTER, OUTPUT DEVICE #4, FROM MAIN ROM PRGO): THE
+; CHARACTER IN CHRSAV GOES INTO THE SEND BUFFER AFTER THE HEADERS (BYTE 48
+; ON).  A LINE FEED, A FORM FEED OR 1024 BYTES SEND THEM TO THE SERVER:
+;   "N" "P" 3 SEQ 0 0 TEXT      ANSWER  "N" "P" $83 SEQ 0 0 STATUS
+; NETDRIVE.PY PASSES THE TEXT TO THE PRINTER.  WITH NO SERVER, OR IF IT
+; DOESN'T ANSWER, THE TEXT IS DROPPED, AND PRINTING STAYS OFF (PFAIL)
+; UNTIL THE NETWORK DRIVE WORKS AGAIN OR A RESET, SO A PROGRAM THAT PRINTS
+; ISN'T HELD UP HALF A SECOND A LINE.
+XPRCH:  lda PSIG
+        cmp #$5A
+        beq @s
+        stz PCNT
+        stz PCNT+1
+        stz PFAIL
+        lda #$5A
+        sta PSIG
+@s:     bit PFAIL
+        bmi @x
+        lda NSIP                ; NO SERVER: NOWHERE TO PRINT
+        ora NSIP+1
+        ora NSIP+2
+        ora NSIP+3
+        beq @x
+@w:     lda ESTAT               ; (NOT WHILE A FRAME GOES OUT)
+        and #2
+        bne @w
+        clc                     ; THE POINTER: 48 + PCNT, IN THE SEND BUFFER
+        lda PCNT
+        adc #48
+        sta EPTRL
+        lda PCNT+1
+        adc #0
+        ora #$80
+        sta EPTRH
+        lda ::CHRSAV
+        sta EDATA
+        inc PCNT
+        bne @n
+        inc PCNT+1
+@n:     cmp #$0A
+        beq @f
+        cmp #$0C
+        beq @f
+        lda PCNT+1
+        cmp #>1024
+        bcc @x
+@f:     jsr PFLUSH
+@x:     jmp XBACK
+
+; SEND WHAT IS WAITING TO BE PRINTED (IF ANYTHING)
+PFLUSH: lda PSIG
+        cmp #$5A
+        bne @r
+        lda PCNT
+        ora PCNT+1
+        bne @go
+@r:     rts
+@go:    lda #$02                ; FRAMES TO US NOW
+        sta ECTL
+        jsr NARP
+        bcs @fail
+        inc NSEQ
+        lda #'P'
+        sta NTYP
+        lda #3
+        sta NOPC
+        lda #1                  ; (AS A WRITE: NOTHING COMES BACK)
+        sta NRW
+        stz NBLK
+        stz NBLK+1
+        clc
+        lda PCNT
+        adc #6
+        sta NPL
+        lda PCNT+1
+        adc #0
+        sta NPL+1
+        jsr NHDR
+        jsr NPAY
+        lda #6
+        sta NTRY
+@t:     jsr NSEND
+        jsr NWAIT
+        bcc @ok
+        dec NTRY
+        bne @t
+        stz NSOK
+@fail:  lda #$80
+        sta PFAIL
+@ok:    stz PCNT
+        stz PCNT+1
+        stz ECTL
+        rts
+
+; THE HEADERS OF A FRAME TO THE SERVER, WITH NPL BYTES OF UDP DATA AFTER
+; THEM (FROM BYTE 42 OF THE SEND BUFFER, WHERE THE POINTER IS LEFT).
+; NLEN = 42 + NPL.  THE DATA ITSELF IS NOT TOUCHED (IT MAY BE THERE ALREADY)
+NHDR:   jsr NTXSTART
+        ldx #0
+@m:     lda NSMAC,x             ; TO THE SERVER, FROM US, IPV4
+        sta EDATA
+        inx
+        cpx #6
+        bne @m
+        jsr NMYMAC
+        lda #$08
+        sta EDATA
+        stz EDATA
+        ldx #19                 ; THE IP HEADER, AT NB
+@hz:    lda NIPH,x
+        sta NB,x
+        dex
+        bpl @hz
+        clc                     ; ITS LENGTH: 28 + NPL
+        lda NPL
+        adc #28
+        sta NB+3
+        lda NPL+1
+        adc #0
+        sta NB+2
+        lda NSEQ
+        sta NB+5
+        lda #$82                ; OUR IP (PAGE 1)
+        sta ECTL
+        ldx #3
+@mi:    lda EREG,x
+        sta NB+12,x
+        lda NSIP,x
+        sta NB+16,x
+        dex
+        bpl @mi
+        lda #$02
+        sta ECTL
+        stz NCS                 ; ITS CHECKSUM
+        stz NCS+1
+        stz NCS+2
+        ldx #0
+@cs:    clc
+        lda NB+1,x
+        adc NCS
+        sta NCS
+        lda NB,x
+        adc NCS+1
+        sta NCS+1
+        bcc @cn
+        inc NCS+2
+@cn:    inx
+        inx
+        cpx #20
+        bne @cs
+        lda NCS                 ; FOLD THE CARRIES IN (TWICE IS ENOUGH)
+        clc
+        adc NCS+2
+        sta NCS
+        bcc @f1
+        inc NCS+1
+        bne @f1
+        inc NCS
+@f1:    lda NCS+1
+        eor #$FF
+        sta NB+10
+        lda NCS
+        eor #$FF
+        sta NB+11
+        ldx #0
+@hw:    lda NB,x
+        sta EDATA
+        inx
+        cpx #20
+        bne @hw
+        lda #$19                ; UDP 6502 -> 6502, 8 + NPL, NO CHECKSUM
+        sta EDATA
+        lda #$66
+        sta EDATA
+        lda #$19
+        sta EDATA
+        lda #$66
+        sta EDATA
+        clc
+        lda NPL
+        adc #8
+        tax
+        lda NPL+1
+        adc #0
+        sta EDATA
+        stx EDATA
+        stz EDATA
+        stz EDATA
+        clc                     ; THE FRAME'S LENGTH
+        lda NPL
+        adc #42
+        sta NLEN
+        lda NPL+1
+        adc #0
+        sta NLEN+1
+        rts
+; "N" NTYP NOPC NSEQ NBLK(2): THE FIRST 6 BYTES OF THE UDP DATA
+NPAY:   lda #'N'
+        sta EDATA
+        lda NTYP
+        sta EDATA
+        lda NOPC
+        sta EDATA
+        lda NSEQ
+        sta EDATA
+        lda NBLK
+        sta EDATA
+        lda NBLK+1
+        sta EDATA
+        rts
+
+NIPH:   .byte $45,$00,$00,34,$00,$00,$00,$00,$40,$11,0,0, 0,0,0,0, 0,0,0,0
+
+; WAIT FOR THE ANSWER (ABOUT HALF A SECOND).  C=0: IT CAME, AND IS DONE
+NWAIT:  jsr NTOSET
+@w:     jsr NFRAME
+        JCS @r
+        lda #12                 ; IPV4, UDP, FROM THE SERVER, TO 6502?
+        jsr NAT
+        lda EDATA
+        cmp #$08
+        JNE @rel
+        lda EDATA
+        JNE @rel
+        lda #23
+        jsr NAT
+        lda EDATA
+        cmp #$11
+        JNE @rel
+        lda #26
+        jsr NAT
+        ldx #0
+@ci:    lda EDATA
+        cmp NSIP,x
+        JNE @rel
+        inx
+        cpx #4
+        bne @ci
+        lda #36
+        jsr NAT
+        lda EDATA
+        cmp #$19
+        JNE @rel
+        lda EDATA
+        cmp #$66
+        JNE @rel
+        lda #42                 ; "N" NTYP NOPC+$80 SEQ BLOCK
+        jsr NAT
+        lda EDATA
+        cmp #'N'
+        bne @rel
+        lda EDATA
+        cmp NTYP
+        bne @rel
+        lda NOPC                ; (1 READ, 2 WRITE, 3 PRINT) + $80
+        ora #$80
+        cmp EDATA
+        bne @rel
+        lda EDATA
+        cmp NSEQ
+        bne @rel
+        lda EDATA
+        cmp NBLK
+        bne @rel
+        lda EDATA
+        cmp NBLK+1
+        bne @rel
+        lda EDATA               ; STATUS
+        bne @bad
+        lda NRW
+        bne @ok                 ; (A WRITE: DONE)
+        lda NMODE
+        bne @rp
+        ldx #0                  ; 0: THE FIRST 4 BYTES TO ARG
+@a:     lda EDATA
+        sta ::ARG,x
+        inx
+        cpx #4
+        bne @a
+        bra @ok
+@rp:    ldx #0                  ; 1 OR 2 PAGES TO (MEMLO),Y
+@p1:    lda EDATA
+        jsr ::PUTM
+        dex
+        bne @p1
+        lda NMODE
+        cmp #2
+        bne @ok
+@p2:    lda EDATA
+        jsr ::PUTM
+        dex
+        bne @p2
+@ok:    lda #1
+        sta ESTAT
+        clc
+@r:     rts
+@bad:   lda #1                  ; THE SERVER SAID NO: NO MORE TRIES
+        sta ESTAT
+        stz NTRY
+        inc NTRY
+        sec
+        rts
+@rel:   lda #1
+        sta ESTAT
+        jmp @w
+
+; A FRAME WAITING?  C=0 YES; C=1 THE TIME IS UP
+NFRAME: lda ESTAT
+        lsr a
+        bcc @no
+        clc
+        rts
+@no:    dec NTO
+        bne NFRAME
+        dec NTO+1
+        bne NFRAME
+        sec
+        rts
+NTOSET: stz NTO
+        lda #$60                ; ($60 * 256 TURNS: ABOUT 0.4 S AT 2 MHZ)
+        sta NTO+1
+        rts
+; THE POINTER TO BYTE A OF THE RECEIVED FRAME
+NAT:    sta EPTRL
+        stz EPTRH
+        rts
+; THE POINTER TO THE START OF THE SEND BUFFER (WHEN IT IS FREE)
+NTXSTART:
+@b:     lda ESTAT
+        and #2
+        bne @b
+        stz EPTRL
+        lda #$80
+        sta EPTRH
+        rts
+; SEND NLEN BYTES OF THE SEND BUFFER
+NSEND:  lda ESTAT
+        and #2
+        bne NSEND
+        lda NLEN
+        sta ETXL
+        lda NLEN+1
+        sta ETXH
+        lda #2
+        sta ESTAT
+        rts
+; OUR MAC ADDRESS (PAGE 0) AND IP ADDRESS (PAGE 1) INTO THE SEND BUFFER
+NMYMAC: ldx #0
+@l:     lda EREG,x
+        sta EDATA
+        inx
+        cpx #6
+        bne @l
+        rts
+NMYIP:  lda #$82
+        sta ECTL
+        ldx #0
+@l:     lda EREG,x
+        sta EDATA
+        inx
+        cpx #4
+        bne @l
+        lda #$02
+        sta ECTL
+        rts
 
 .endscope

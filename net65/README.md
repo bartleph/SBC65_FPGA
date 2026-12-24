@@ -29,7 +29,7 @@ The MAC address is `02:65:02:00:00:` followed by the last number of the IP addre
 | Key | |
 |---|---|
 | `P` | ping another machine: type its IP address. NET65 finds it on the network, sends it 4 pings and shows each reply |
-| `I` | change this machine's IP address (the telnet server's too) |
+| `I` | change this machine's IP address (the telnet server's too), until the power goes off. To set it at every start, use a `;IP` line in the `MENU` file (see `netdrive/README.md`) |
 | `L` | the link: which PHY answered, whether the cable is connected, and the speed |
 | `Q` | back to the DOS |
 
@@ -63,7 +63,7 @@ This is the hardware NET65 uses, in `rtl/eth_mii.vhd`. It does the wire-level wo
 - the preamble, the CRC-32 checksum and padding to 60 bytes on frames it sends;
 - on frames it receives, it checks the checksum and keeps only frames for this MAC address or broadcasts.
 
-Its telnet engine sees every frame first. It answers ARP and ping for its IP address, and handles TCP port 23. A program gets the other frames only after setting `$C0FF` bit 1. Without that bit they are dropped.
+Its telnet engine sees every frame first. It answers ARP and ping for its IP address, and handles TCP port 23. A program gets the other frames only after setting `$C0FF` bit 1. Without that bit they are dropped, and so are any still waiting when the program clears it.
 
 A program sees whole frames, from the destination address to the end of the data. It reads and writes them through a pointer and a data port.
 

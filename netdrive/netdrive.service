@@ -1,0 +1,18 @@
+# The SBC65 network drive server (netdrive.py), started with the Pi.
+#   sudo cp netdrive.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now netdrive
+[Unit]
+Description=SBC65 network drive (UDP port 6502)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/netdrive
+ExecStart=/usr/bin/python3 /home/pi/netdrive/netdrive.py /home/pi/netdrive/netdrive.img --quiet --web 8065 --printer 192.168.0.172
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -93,6 +93,7 @@ While it loads:
 | `MO` | List which SD-card disk images are mounted |
 | `MO d n` | Mount disk image `n` (0–255) on drive `d`, e.g. `MO B 12` |
 | `MO d R` | Make drive `d` the RAM disk, the SRAM's spare 64K (FPGA only; see the README). It is set up empty the first time and keeps its files until the power goes off. `MO d n` puts the SD-card image back |
+| (network drive) | On the 10CL025 board, one drive can be a disk image on another computer: `;SERVER` and `;DRIVE` lines in the `MENU` file set it up ([netdrive/README.md](netdrive/README.md)). It takes the RAM disk's place; `MO d R` gives the RAM disk back until the next reset |
 | `CO s d [tt[-tt]]` | Copy tracks from drive `s` to drive `d`, either all of them or a range |
 | `VE [tt[-tt]]` | Verify: read every sector |
 | `IN tt` | Format one track |
@@ -132,5 +133,5 @@ While it loads:
 
 | Command | What it does |
 |---|---|
-| `IO ii,oo` | Set the input and output device masks |
+| `IO ii,oo` | Set the input and output device masks. Output device #4 (`08`) is the printer: on the 10CL025 board it prints on the network printer through the Pi ([netdrive/README.md](netdrive/README.md#printing)). `IO ,09` sends everything to the screen and the printer, `IO ,01` puts it back. In BASIC, `PRINT #4,...` and `LIST #4` print |
 | `ME iiii,oooo` | Set the memory input and output pointers |

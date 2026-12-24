@@ -5322,6 +5322,12 @@ ESCWT:  ldy #16
         bne @w
         lda #$1B
 @r:     rts
+; MNBOOT - AT START-UP AND AFTER A RESET: THE MENU, WHICH THIS TIME ALSO
+; HAS THE EXTENSION ROM READ THE NETWORK SETTINGS FROM THE MENU FILE
+; (MENU.S MNHOOK, XROM.S XBOOT)
+MNBOOT: lda #$40            ; (NETF BIT 6)
+        tsb NETF
+        jmp MENU
         .res $E41F - *, $FF
 .else
         .byte $EA,$EA                     ; $E406  (SD) was AND PIAB
@@ -5859,6 +5865,9 @@ RTCSET: jsr RTCADR
 TINO:   jsr PRINT
         .byte "NO CLOCK",$0D,$0A,0
         rts
+; XNETGO - A BLOCK FOR THE NETWORK DRIVE: TO THE EXTENSION ROM (XROM.S XNET)
+XNETGO: lda #'N'
+        jmp XGO
 .endif
         .res $E741 - *, $FF
 L_E741:
@@ -8051,7 +8060,11 @@ L_F54C:
         stx $00                           ; $F574  86 00
         ldx #$28                          ; $F576  A2 28
         txs                               ; $F578  9A
+.if FPGA48
+        jmp MNBOOT                        ; $F579  THE NETWORK SETTINGS, THEN THE MENU
+.else
         jmp MENU                          ; $F579  (WAS JMP $E0A6 = PROMPT): THE START-UP MENU
+.endif
 L_F57C:
         pha                               ; $F57C  48
 L_F57D:
@@ -8068,7 +8081,13 @@ D_F589:                                   ; START-UP MESSAGE (WAS "OS-65D V3.3 R
 ; NMI/IRQ - just return
         rti                               ; $F59D  40
         .byte $00,$7D,$E2,$7D,$E2,$7D,$E2,$0D,$E1,$10,$E1,$28,$E1,$77,$E1,$7D; $F59E
+.if FPGA48
+        .byte $E2,$54,$E2,$54,$E2,$54,$E2                               ; $F5AE
+        .word PRGO-1                      ; $F5B5  OUTPUT DEVICE #4, THE PRINTER (MENU.S)
+        .byte $17,$E1,$39,$E1,$8A,$E1,$54
+.else
         .byte $E2,$54,$E2,$54,$E2,$54,$E2,$27,$E1,$17,$E1,$39,$E1,$8A,$E1,$54; $F5AE
+.endif
         .byte $E2,$01,$01,$00,$00,$00,$7E,$3A,$7E,$42,$50,$51,$50,$00,$7E,$42; $F5BE
         .byte $7E,$4A,$50,$51,$50,$00,$4C,$BA,$E0,$4C,$BD,$E0,$4C,$C4,$E0,$4C; $F5CE
         .byte $C7,$E0,$00,$00,$00,$00,$AD,$25,$2E,$60,$8D,$00,$80,$60,$AD,$7E; $F5DE
